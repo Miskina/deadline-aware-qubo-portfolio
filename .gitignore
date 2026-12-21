@@ -1,0 +1,11 @@
+# Data units are links into the parent repository or fetched files; only the index is tracked.
+/data/*
+!/data/INDEX.csv
+!/data/FILES.csv.gz
+/upload/
+.venv/
+__pycache__/
+*.pyc
+.snakemake/
+/workflow/logs/
+*.egg-info/

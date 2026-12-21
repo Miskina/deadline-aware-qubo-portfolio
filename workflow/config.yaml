@@ -1,0 +1,3 @@
+tag: "20261216"          # the run every folder of the paper's results belongs to
+python: .venv/bin/python # this repository's own environment (uv sync; the package is installed in it, no PYTHONPATH)
+start: data              # where the chain begins: measurements | data | models | runs | numbers (later parts)

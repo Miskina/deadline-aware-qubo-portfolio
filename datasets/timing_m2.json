@@ -1,0 +1,15 @@
+{
+  "name": "timing_m2",
+  "description": "The measurement runs of the second machine (M2) on which its timing models are fitted, per configuration, for every instance of the master list. base_sources: the runs behind the fixed base of a model; where none is named, the base is fitted on the configuration's own training rows.",
+  "sources": {
+    "SA/CPU": ["raw/timings/m2/calls_2026-12-15/sa/e69d2b817ace/69f10a8c/trials", "raw/timings/m2/calls_2026-12-15/sa/e69d2b817ace/c5e23981/trials", "raw/timings/m2/calls_2026-12-15/sb_gpu/b19f3c7f4415/69f10a8c/trials", "raw/timings/m2/calls_2026-12-15/sb_gpu/b19f3c7f4415/c5e23981/trials", "raw/timings/m2/calls_2026-12-15/tabu/e69d2b817ace/69f10a8c/trials", "raw/timings/m2/calls_2026-12-15/tabu/e69d2b817ace/c5e23981/trials"],
+    "bSB/CUDA": ["raw/timings/m2/calls_2026-12-15/sa/e69d2b817ace/69f10a8c/trials", "raw/timings/m2/calls_2026-12-15/sa/e69d2b817ace/c5e23981/trials", "raw/timings/m2/calls_2026-12-15/sb_gpu/b19f3c7f4415/69f10a8c/trials", "raw/timings/m2/calls_2026-12-15/sb_gpu/b19f3c7f4415/c5e23981/trials", "raw/timings/m2/calls_2026-12-15/tabu/e69d2b817ace/69f10a8c/trials", "raw/timings/m2/calls_2026-12-15/tabu/e69d2b817ace/c5e23981/trials"],
+    "dSB/CUDA": ["raw/timings/m2/calls_2026-12-15/sa/e69d2b817ace/69f10a8c/trials", "raw/timings/m2/calls_2026-12-15/sa/e69d2b817ace/c5e23981/trials", "raw/timings/m2/calls_2026-12-15/sb_gpu/b19f3c7f4415/69f10a8c/trials", "raw/timings/m2/calls_2026-12-15/sb_gpu/b19f3c7f4415/c5e23981/trials", "raw/timings/m2/calls_2026-12-15/tabu/e69d2b817ace/69f10a8c/trials", "raw/timings/m2/calls_2026-12-15/tabu/e69d2b817ace/c5e23981/trials"],
+    "tabu/CPU": ["raw/timings/m2/calls_2026-12-15/sa/e69d2b817ace/69f10a8c/trials", "raw/timings/m2/calls_2026-12-15/sa/e69d2b817ace/c5e23981/trials", "raw/timings/m2/calls_2026-12-15/sb_gpu/b19f3c7f4415/69f10a8c/trials", "raw/timings/m2/calls_2026-12-15/sb_gpu/b19f3c7f4415/c5e23981/trials", "raw/timings/m2/calls_2026-12-15/tabu/e69d2b817ace/69f10a8c/trials", "raw/timings/m2/calls_2026-12-15/tabu/e69d2b817ace/c5e23981/trials"]
+  },
+  "base_sources": {
+    "SA/CPU": ["raw/timings/sa_grids/threads16_full_20261016/grid/csr_main", "raw/timings/sa_grids/threads16_full_20261016/grid/sparse", "raw/timings/sa_grids/threads16_full_20261016/grid/large_low", "raw/timings/sa_grids/threads16_full_20261016/grid/crossover_csr", "raw/timings/sa_grids/threads16_full_20261016/grid/full_leaf", "raw/timings/sa_grids/threads16_full_20261016/grid/full_runs"],
+    "bSB/CUDA": ["raw/timings/m1/sb_2026-10/sb_synthetic_20261009"],
+    "dSB/CUDA": ["raw/timings/m1/sb_2026-10/sb_synthetic_20261009"]
+  }
+}

@@ -1,0 +1,6 @@
+[submodule "external/qubo-solvers"]
+	path = external/qubo-solvers
+	url = https://github.com/Miskina/qubo-solvers.git
+[submodule "external/MQLib"]
+	path = external/MQLib
+	url = https://github.com/Miskina/MQLib.git

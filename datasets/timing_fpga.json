@@ -1,0 +1,7 @@
+{
+  "name": "timing_fpga",
+  "description": "The measurement runs of the FPGA on which its timing models are fitted, per configuration, for every instance of the master list. base_sources: the runs behind the fixed base of a model; where none is named, the base is fitted on the configuration's own training rows.",
+  "sources": {
+    "dSB/FPGA": ["raw/timings/fpga/whole_calls_2026-12-08"]
+  }
+}

@@ -1,0 +1,14 @@
+# One workflow from the measurements to the paper. Rules are added part by part (docs/PLAN.md).
+# From the repository root:  snakemake -s workflow/Snakefile <target> -c 1
+configfile: "workflow/config.yaml"
+
+PY = config["python"]
+
+include: "rules/data.smk"
+include: "rules/gates.smk"   # Part 2 gates; run with `snakemake gates`, never by default
+include: "../migration/rules.smk"   # TEMPORARY: delete with the migration/ folder
+
+
+rule all:
+    default_target: True
+    input: rules.data_status.output
