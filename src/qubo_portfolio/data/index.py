@@ -17,31 +17,28 @@ import hashlib
 import os
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
-from pathlib import Path
 
-REPO = Path(__file__).resolve().parents[3]
-DATA = REPO / "data"
-INDEX = DATA / "INDEX.csv"
-FILES = DATA / "FILES.csv.gz"
+from .. import paths
+
 ABSENT = ("to_make",)   # states of units that have no files yet
 
 
 def read(path=None):
-    with open(path or INDEX, newline="") as f:
+    with open(path or paths.INDEX, newline="") as f:
         return list(csv.DictReader(f))
 
 
 def write(rows, path=None):
-    with open(path or INDEX, "w", newline="") as f:
+    with open(path or paths.INDEX, "w", newline="") as f:
         w = csv.DictWriter(f, fieldnames=list(rows[0]), lineterminator="\n")
         w.writeheader()
         w.writerows(rows)
 
 
 def read_files():
-    if not FILES.exists():
+    if not paths.FILES.exists():
         return []
-    with gzip.open(FILES, "rt", newline="") as f:
+    with gzip.open(paths.FILES, "rt", newline="") as f:
         return list(csv.DictReader(f))
 
 
@@ -61,7 +58,7 @@ def unit_files(path):
             for name in sorted(os.listdir(real)):
                 walk(real / name, f"{inside}/{name}".lstrip("/"), ours)
 
-    walk(DATA / path, "", True)
+    walk(paths.DATA / path, "", True)
     return found
 
 
@@ -109,7 +106,7 @@ def build(units):
                    tree_sha256=tree_hash((inside, d) for (inside, _), d in zip(files, digests)), verified="")
         print(f"{row['unit']}: {row['files']} files, {human(int(row['bytes']))}")
     write(rows)
-    with gzip.open(FILES, "wt", newline="") as f:
+    with gzip.open(paths.FILES, "wt", newline="") as f:
         w = csv.DictWriter(f, fieldnames=["unit", "path", "bytes", "sha256"], lineterminator="\n")
         w.writeheader()
         for unit in sorted(listed):
@@ -149,7 +146,8 @@ def verify(units, full):
             row["verified"] = ""
             print(f"FAIL {row['unit']}: " + "; ".join(problems))
         else:
-            row["verified"] = f"{datetime.date.today().isoformat()} {'hash' if full else 'size'}"
+            if full or not row.get("verified", "").endswith(" hash"):   # a size check never replaces a hash check's stamp
+                row["verified"] = f"{datetime.date.today().isoformat()} {'hash' if full else 'size'}"
     write(rows)
     print(f"{len(chosen) - bad} of {len(chosen)} units verified ({'hashes' if full else 'presence and sizes'})")
     return bad

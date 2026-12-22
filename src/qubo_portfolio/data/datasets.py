@@ -14,19 +14,18 @@
 import argparse
 import json
 from collections import Counter
-from pathlib import Path
 
+from .. import paths
 from . import index, layout
 
-DATASETS = Path(__file__).resolve().parents[3] / "datasets"
 MASTER = "instances"
 RECORD = ("name", "pool", "n", "family", "split")
 
 
 def _read(name):
-    file = DATASETS / f"{name}.json"
+    file = paths.DATASETS / f"{name}.json"
     if not file.exists():
-        raise ValueError(f"no data set {name!r} in {DATASETS}")
+        raise ValueError(f"no data set {name!r} in {paths.DATASETS}")
     d = json.loads(file.read_text())
     if d.get("name") != name or not d.get("description"):
         raise ValueError(f"{file.name}: needs \"name\": \"{name}\" and a description")
@@ -162,7 +161,7 @@ def main():
     parser.add_argument("command", choices=("list", "show", "files", "check"))
     parser.add_argument("args", nargs="*")
     a = parser.parse_args()
-    every = sorted(f.stem for f in DATASETS.glob("*.json"))
+    every = sorted(f.stem for f in paths.DATASETS.glob("*.json"))
     if a.command == "list":
         for name in every:
             print(f"{name:14s} {_read(name)['description']}")

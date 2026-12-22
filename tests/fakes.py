@@ -1,7 +1,7 @@
 """Constructed batches and predictions for the scheduling tests (no data)."""
 import numpy as np
 
-from qubo_portfolio.scheduling.problem import RANK, Batch
+from qubo_portfolio.scheduling.problem import RANK, Batch, PossibleProfiles, PredictedValue, Prediction
 
 
 def batch(rng, jobs=2, devices=2, configurations=2, Bp=100.0, B=None, granularity=None, margins=True):
@@ -17,23 +17,23 @@ def batch(rng, jobs=2, devices=2, configurations=2, Bp=100.0, B=None, granularit
                  rng.uniform(0.4, 0.6, jobs), float(B), float(Bp))
 
 
-class Curve:
-    """A predicted curve given at every N = 0 .. end (flat beyond)."""
+class FakeValue(PredictedValue):
+    """A predicted value q-hat given at every N = 0 .. end (flat beyond)."""
 
     def __init__(self, values):
-        self.values = np.round(np.asarray(values, float), 10)
-        self.end = len(self.values) - 1
+        self.v = np.round(np.asarray(values, float), 10)
+        self.end = len(self.v) - 1
 
-    def head(self, n):
-        return self.values[:min(int(n), self.end) + 1].copy()
+    def values(self, upto):
+        return self.v[:min(int(upto), self.end) + 1].copy()
 
-    def best_upto(self, n):
-        v = self.values[:min(int(n), self.end) + 1]
+    def best(self, upto):
+        v = self.v[:min(int(upto), self.end) + 1]
         i = len(v) - 1 - int(np.argmin(v[::-1]))
         return float(v[i]), int(i)
 
 
-class Profiles:
+class Profiles(PossibleProfiles):
     """Possible profiles given at every N = 0 .. end: draws[configuration] (L, end + 1, RANK) sorted, flat beyond the end."""
 
     def __init__(self, weights, draws):
@@ -51,19 +51,19 @@ class Profiles:
         return D[:, :min(int(n), D.shape[1] - 1) + 1, RANK - 1].min(axis=1)
 
 
-class Prediction:
-    def __init__(self, curves=None, profiles=None):
-        self._curves, self._profiles = curves or {}, profiles or {}
+class FakePrediction(Prediction):
+    def __init__(self, values=None, profiles=None):
+        self._values, self._profiles = values or {}, profiles or {}
 
-    def curves(self, job, configuration):
-        return self._curves[job, configuration]
+    def value(self, job, configuration):
+        return self._values[job, configuration]
 
     def possible_profiles(self, job):
         return self._profiles[job]
 
 
 def decreasing(rng, length, start=0.6, floor=0.1):
-    """A noisy decreasing curve of `length` values, with plateaus (repeated values) to make ties."""
+    """A noisy decreasing sequence of `length` values, with plateaus (repeated values) to make ties."""
     v = start - np.cumsum(rng.exponential(0.02, length))
     v = np.maximum(v, floor + rng.uniform(0, 0.05))
     v[rng.random(length) < 0.2] += rng.uniform(0, 0.01)

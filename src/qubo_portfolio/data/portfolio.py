@@ -6,43 +6,56 @@ The order of the configurations is the run's (the performance build's `configura
 configurations of one algorithm on different devices share them (paper, Assumption "device").
 """
 import json
+from dataclasses import dataclass
 from functools import cache
 from pathlib import Path
 
 import numpy as np
 
-DATA = Path(__file__).resolve().parents[3] / "data"
-PORTFOLIO = "processed/portfolio.json"
-BUILD_CONFIG = "processed/performance_models/build/config.json"
+from .. import paths
+
+
+@dataclass(frozen=True)
+class _Portfolio:
+    configurations: dict[str, tuple[str, str]]   # name -> (profile set, device type), in the run's order
+    layouts: dict[str, tuple[str, ...]]
+    granularity: dict[str, int]                  # device type -> iterations per block
+    singles: dict[str, dict[str, str]]           # algorithm -> {device type: configuration} (the queues' single portfolios)
 
 
 @cache
-def _read(data=DATA):
-    p = json.loads((data / PORTFOLIO).read_text())
-    order = json.loads((data / BUILD_CONFIG).read_text())["configurations"]
+def _read(data: Path = paths.DATA) -> _Portfolio:
+    p = json.loads(paths.within(data, paths.PORTFOLIO).read_text())
+    order = json.loads(paths.within(data, paths.BUILD_CONFIG).read_text())["configurations"]
     device_of = {c: t for t, s in p["slots"].items() for c in s["configurations"]}
-    return dict(configurations={c: (order[c].lower(), device_of[c]) for c in order},
-                layouts={k: tuple(v) for k, v in p["layouts"].items()},
-                granularity={t: int(s.get("steps_per_call", 1)) for t, s in p["slots"].items()})
+    return _Portfolio(configurations={c: (order[c].lower(), device_of[c]) for c in order},
+                      layouts={k: tuple(v) for k, v in p["layouts"].items()},
+                      granularity={t: int(s.get("steps_per_call", 1)) for t, s in p["slots"].items()},
+                      singles={a: dict(by) for a, by in p["singles"].items()})
 
 
-def configurations():
+def configurations() -> dict[str, tuple[str, str]]:
     """The configurations in the run's order: {name: (profile set, device type)}."""
-    return dict(_read()["configurations"])
+    return dict(_read().configurations)
 
 
-def layouts():
+def layouts() -> dict[str, tuple[str, ...]]:
     """{layout: its device types}."""
-    return dict(_read()["layouts"])
+    return dict(_read().layouts)
 
 
-def accepts(layout):
+def singles() -> dict[str, dict[str, str]]:
+    """{algorithm: {device type: configuration}}: the configurations of one algorithm, by device type (the run's `singles`)."""
+    return {a: dict(by) for a, by in _read().singles.items()}
+
+
+def accepts(layout: str) -> np.ndarray:
     """(configurations, devices) bool: device d of the layout runs configuration c."""
-    types = _read()["layouts"][layout]
-    return np.array([[t == d for t in types] for _, d in _read()["configurations"].values()], bool)
+    types = _read().layouts[layout]
+    return np.array([[t == d for t in types] for _, d in _read().configurations.values()], bool)
 
 
-def granularity():
+def granularity() -> np.ndarray:
     """(configurations,) iterations per block: a call stopped at the deadline keeps its last whole block (10 on the FPGA)."""
-    g = _read()["granularity"]
-    return np.array([g[d] for _, d in _read()["configurations"].values()], np.int64)
+    g = _read().granularity
+    return np.array([g[d] for _, d in _read().configurations.values()], np.int64)

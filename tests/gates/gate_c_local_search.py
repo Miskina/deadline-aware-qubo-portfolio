@@ -2,9 +2,10 @@
 
     .venv/bin/python tests/gates/gate_c_local_search.py [--split validation|test] [--limit K] [--policy cp_Et|cp_E]
 
-Predictions: the TEMPORARY adapter migration/stored_prediction.py (the parent's code on the run's planner inputs) until Part 3.
+Predictions: prediction.performance (Part 3) from the converted models; timing, margins and B' from prediction.timing.
 For et_q_plain and knn_euclid, every (layout, deadline, batch) of the split, LocalSearch(transfer=True) for cp_Et and
-LocalSearch(transfer=False) for cp_E (while the run's files hold it), at the policy's B', against:
+LocalSearch(transfer=False) for cp_E (while the run's files hold it), both from the default start
+WaterFilling(refine=(lower_each_device,)), at the policy's B', against:
   match/copies_calls.csv.gz    per job its calls (device, configuration, N, planned ms) in the order the search took them
   match/copies_jobs.csv.gz     per job its expected regret (pred)
   match/copies_batches.csv     B' (plan_budget_ms), V-hat (max_rel_plan), the mean expected regret (mean_plan), moves, transfers
@@ -23,9 +24,8 @@ import numpy as np
 
 sys.dont_write_bytecode = True
 HERE = Path(__file__).resolve().parent
-sys.path[:0] = [str(HERE), str(HERE.parents[1] / "migration")]
+sys.path.insert(0, str(HERE))
 import common  # noqa: E402
-import stored_prediction  # noqa: E402
 
 from qubo_portfolio.scheduling.local_search import LocalSearch  # noqa: E402
 
@@ -52,7 +52,8 @@ def task(args):
         Bp = run.planning_ms(B, model, policy, layout, b)
         check("B'", Bp == r["plan_budget_ms"], where)
         batch = run.batch(layout, B, b, Bp)
-        plan, _, info = planner.plan(batch, pred[model])
+        info = planner.plan(batch, pred[model])
+        plan = info.plan
         order = info.counts["order"]
         for j, job in enumerate(batch.jobs):
             mine = [[c.device, c.configuration, c.N, batch.planned_ms(j, c)] for c in order[job]]
@@ -87,10 +88,7 @@ def main():
         Bt = Bt[Bt.arm == common.ARRIVAL]
         Bt = {(r.model, r.policy, r.layout, int(r.budget_ms), int(r.batch)): r._asdict() for r in Bt.itertuples()}
         policies = [p for p in (args.policy or list(TRANSFER)) if any(k[1] == p for k in Bt)]
-        pred = {m: stored_prediction.StoredPrediction(split, m) for m in MODELS}
-        for m in MODELS:
-            pred[m]._curves
-            pred[m].ex
+        pred = common.predictions(run, MODELS)
         _W.update(run=run, pred=pred, calls=C, jobs=J, batches=Bt, limit=args.limit)
         print(f"{split}: inputs read in {time.perf_counter() - t0:.0f} s; policies {policies}", flush=True)
         n, bad, first = Counter(), Counter(), {}

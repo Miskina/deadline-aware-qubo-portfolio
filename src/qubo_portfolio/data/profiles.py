@@ -1,6 +1,6 @@
 """Profiles: the runs of one algorithm on one instance at every measured iteration count (docs/DATA.md, "Profiles").
 
-A profile file is a float64 matrix, one row per count of the sidecar's `grid` (which starts at 0: row 0 holds the start states),
+A profile file is a float64 matrix, one row per count of the metadata file's `grid` (which starts at 0: row 0 holds the start states),
 one column per run in the order the runs were made. `load` returns it with every row sorted; `at` reads it at any N:
 
     N < 1                      row 0 (the start states)
@@ -12,14 +12,15 @@ Reading in this way commutes with keeping only the lowest k runs of every row an
 up to the order of the floating-point operations (docs/PAPER_VS_CODE.md, "Two readers").
 """
 import json
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
 import numpy as np
+import numpy.typing as npt
 
+from .. import paths
 from . import layout
-
-DATA = Path(__file__).resolve().parents[3] / "data"
 
 
 @dataclass(frozen=True)
@@ -29,20 +30,20 @@ class Profile:
     runs: np.ndarray
 
     @property
-    def end(self):
+    def end(self) -> int:
         """The last measured count: the profile is flat beyond it."""
         return int(self.grid[-1])
 
-    def lowest(self, k):
+    def lowest(self, k: int) -> "Profile":
         """The same profile with only the k lowest runs of every row."""
         return Profile(self.grid, self.runs[:, :k])
 
-    def map(self, f):
+    def map(self, f: Callable[[np.ndarray], np.ndarray]) -> "Profile":
         """The same profile with f applied to every value (f increasing, so the rows stay sorted)."""
         return Profile(self.grid, f(self.runs))
 
 
-def load(pool, algorithm, instance, lowest=None, data=DATA):
+def load(pool: str, algorithm: str, instance: str, lowest: int | None = None, data: Path = paths.DATA) -> Profile:
     """The profile of `algorithm` on `instance`, rows sorted; with `lowest`, only that many lowest runs per row."""
     file = data / layout.path("profile", pool, instance, algorithm)
     grid = np.asarray(json.loads(file.with_suffix(".json").read_text())["grid"], np.int64)
@@ -53,7 +54,7 @@ def load(pool, algorithm, instance, lowest=None, data=DATA):
     return Profile(grid, runs if lowest is None else np.ascontiguousarray(runs[:, :lowest]))
 
 
-def at(profile, N):
+def at(profile: Profile, N: npt.ArrayLike) -> np.ndarray:
     """The sorted runs at the counts N (any shape of real N >= 0): an array of shape N.shape + (runs,)."""
     q = np.asarray(N, np.float64)
     shape = q.shape

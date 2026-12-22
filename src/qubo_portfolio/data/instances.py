@@ -11,9 +11,8 @@ from pathlib import Path
 import numpy as np
 import scipy.sparse as sp
 
+from .. import paths
 from . import layout
-
-DATA = Path(__file__).resolve().parents[3] / "data"
 
 
 def _maxcut_qubo(text):
@@ -37,18 +36,18 @@ def _maxcut_qubo(text):
     return (4 * J).astype(np.float32).astype(np.float64), h.astype(np.float64)
 
 
-def matrix(pool, instance, data=DATA):
+def matrix(pool: str, instance: str, data: Path = paths.DATA) -> tuple[sp.csr_array, np.ndarray]:
     """(Q, h) of an instance as the paper's run read them (float64)."""
     file = data / layout.path("instance", pool, instance)
     if pool == "mqlib":
         with zipfile.ZipFile(file) as z, z.open(f"{instance}.txt") as f:
             return _maxcut_qubo(io.TextIOWrapper(f, encoding="utf8"))
-    d = np.load(file, allow_pickle=True)
+    d = np.load(file, allow_pickle=False)   # numeric arrays only (the unused object array `meta` is never read)
     Q = sp.csr_array((d["Q_data"], d["Q_indices"], d["Q_indptr"]), shape=tuple(d["Q_shape"]))
     return Q, np.asarray(d["h"], np.float64)
 
 
-def coefficients(pool, instance, data=DATA):
+def coefficients(pool: str, instance: str, data: Path = paths.DATA) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
     """(q (n,), i, j, w): the linear terms and the nonzero couplings i < j."""
     Q, h = matrix(pool, instance, data)
     Q = sp.csr_array(Q, dtype=np.float64)

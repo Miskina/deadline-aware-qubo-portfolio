@@ -3,8 +3,10 @@ import contextlib
 import io
 import tempfile
 import unittest
+from unittest import mock
 from pathlib import Path
 
+from qubo_portfolio import paths
 from qubo_portfolio.data import index
 
 COLUMNS = ["unit", "level", "kind", "path", "files", "bytes", "tree_sha256", "state", "verified", "read_by", "note"]
@@ -24,9 +26,9 @@ class IndexCase(unittest.TestCase):
         self.addCleanup(self.tmp.cleanup)
         self.root = Path(self.tmp.name)
         self.data = self.root / "data"
-        saved = index.DATA, index.INDEX, index.FILES
-        self.addCleanup(lambda: setattr(index, "DATA", saved[0]) or setattr(index, "INDEX", saved[1]) or setattr(index, "FILES", saved[2]))
-        index.DATA, index.INDEX, index.FILES = self.data, self.data / "INDEX.csv", self.data / "FILES.csv.gz"
+        patch = mock.patch.multiple(paths, DATA=self.data, INDEX=self.data / "INDEX.csv", FILES=self.data / "FILES.csv.gz")
+        patch.start()
+        self.addCleanup(patch.stop)
         self.put("raw/profiles/a.npy", b"aaaa")
         self.put("raw/profiles/sub/b.json", b"{}")
         self.put("processed/portfolio.json", b"[1, 2, 3]")
@@ -148,7 +150,13 @@ class TestVerify(IndexCase):
         self.assertIn("2 of 2 units verified (hashes)", out)
         self.assertTrue(self.unit("raw.profiles")["verified"].endswith(" hash"))
         self.assertEqual(self.unit("raw.start_states")["verified"], "")
+        stamp = self.unit("raw.profiles")["verified"]
+        bad, out = self.check()                                   # a later size check keeps the hash check's stamp
+        self.assertEqual(self.unit("raw.profiles")["verified"], stamp)
+
+    def test_a_size_check_stamps_a_unit_never_hashed(self):
         bad, out = self.check()
+        self.assertEqual(bad, 0)
         self.assertTrue(self.unit("raw.profiles")["verified"].endswith(" size"))
 
     def test_missing_file(self):

@@ -1,3 +1,4 @@
+from pathlib import Path
 # One workflow from the measurements to the paper. Rules are added part by part (docs/PLAN.md).
 # From the repository root:  snakemake -s workflow/Snakefile <target> -c 1
 configfile: "workflow/config.yaml"
@@ -6,7 +7,10 @@ PY = config["python"]
 
 include: "rules/data.smk"
 include: "rules/gates.smk"   # Part 2 gates; run with `snakemake gates`, never by default
-include: "../migration/rules.smk"   # TEMPORARY: delete with the migration/ folder
+include: "rules/verify.smk"  # checks of the stored data (verify/); run by name, never by default
+include: "rules/models.smk"  # timing refits (design note 17); run by name, never by default
+if (Path(workflow.basedir) / "../migration/rules.smk").exists():   # TEMPORARY: the migration/ folder is private (not in the public mirror)
+    include: "../migration/rules.smk"
 
 
 rule all:

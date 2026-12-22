@@ -17,7 +17,7 @@ PER_POOL = {
 }
 
 
-def path(kind, pool, instance=None, algorithm=None):
+def path(kind: str, pool: str, instance: str | None = None, algorithm: str | None = None) -> str:
     """The path under data/ of one file."""
     pattern = PER_INSTANCE.get(kind) or PER_POOL[kind]
     if isinstance(pattern, dict):
@@ -25,7 +25,7 @@ def path(kind, pool, instance=None, algorithm=None):
     return pattern.format(pool=pool, instance=instance, algorithm=algorithm)
 
 
-def paths(kind, pool, instance=None):
+def paths(kind: str, pool: str, instance: str | None = None) -> list[str]:
     """Every path of a kind for one instance (one per algorithm where the kind has one), or of a per-pool table."""
     pattern = PER_INSTANCE.get(kind) or PER_POOL[kind]
     if isinstance(pattern, dict):

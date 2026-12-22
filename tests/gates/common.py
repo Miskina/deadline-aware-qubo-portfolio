@@ -1,22 +1,25 @@
-"""Shared reading of the paper's stored run for the gates (data/results/run, report_20261216): batches, timing, margins, B',
-the stored files, and the truth (stored profiles) the simulation reads. Gate code: it reads the run's own files directly."""
+"""Shared reading of the paper's stored run for the gates (data/results/run, report_20261216): batches, the stored files, and the
+truth (stored profiles and measured timing) the simulation reads. Gate code: it reads the run's own files directly.
+
+The planners' inputs are made by this repository's prediction (Part 3): predicted timing (prediction.timing.run_predict), margins
+(prediction.timing.load_margins), B' (prediction.decision_time), and the predictions of the forest and the kNN (prediction.performance); gates 1-5 of Part 3 show them
+equal to the run's."""
 import csv
 import gzip
 import json
 import os
 from concurrent.futures import ProcessPoolExecutor
-from pathlib import Path
-
 import numpy as np
 import pandas as pd
 
-from qubo_portfolio import gap
+from qubo_portfolio import gap, paths
 from qubo_portfolio.data import datasets, portfolio, profiles
+from qubo_portfolio.prediction import performance, timing
+from qubo_portfolio.prediction.decision_time import DecisionTimes
+from qubo_portfolio.prediction.performance.training_mean import training_mean
 from qubo_portfolio.scheduling.problem import RANK, Batch
 
-REPO = Path(__file__).resolve().parents[2]
-DATA = REPO / "data"
-RUN = DATA / "results/run"
+REPO, DATA, RUN = paths.REPO, paths.DATA, paths.RUN
 SPLITS = {"validation": "valid", "test": "test"}     # folder name -> the name inside the stored files
 ARRIVAL = "lgbm_huber_arrival"
 WORKERS = int(os.environ.get("GATE_WORKERS", 6))
@@ -41,21 +44,19 @@ class Run:
             raise SystemExit("the portfolio's configuration order is not the run's")
         self.profile_set = {c: s for c, (s, _) in portfolio.configurations().items()}
         self.layouts = portfolio.layouts()
-        self.margins = np.array([p["waterfill"]["margins"][c] for c in self.configurations], float)
+        models = timing.load_models()
+        self.margins = timing.margin_table(timing.load_margins(), self.configurations)
         self.granularity = portfolio.granularity()
         self.names = (RUN / split / "instances.txt").read_text().split()
         self.position = {n: i for i, n in enumerate(self.names)}
         master = datasets.instances()
         self.pool = {n: master[n]["pool"] for n in self.names}
-        est = read_csv(RUN / split / "estimates/estimates.csv")
-        self.F_hat, self.s_hat = self._timing(est, "lgbm_huber")
-        self.F, self.s = self._timing(est, "M")
+        self.F_hat, self.s_hat = timing.run_predict(models, self.configurations, self.names, [self.pool[n] for n in self.names])
+        self.F, self.s = self._timing(read_csv(RUN / split / "estimates/estimates.csv"), "M")   # measured
         plan = read_csv(RUN / "batch_plan.csv")
         plan = plan[plan.split == self.tag].sort_values(["k", "batch", "position"])
         self.batches = {(int(k), int(b)): list(g.instance) for (k, b), g in plan.groupby(["k", "batch"])}
-        op, bf = read_csv(RUN / "overhead_plan.csv"), read_csv(RUN / "batch_features.csv")
-        self.plan_ms = {(r.layout, r.model, r.policy): r.total_ms for r in op.itertuples()}
-        self.feature_ms = {(r.split, r.k, r.batch): r.features_max_ms for r in bf.itertuples()}
+        self.decision = DecisionTimes(RUN)
         self.v0 = np.array([gap.zero_value(self.pool[n], n) for n in self.names])
 
     def _timing(self, est, arm):
@@ -64,7 +65,7 @@ class Run:
 
     def planning_ms(self, B, model, policy, layout, batch):
         """B' = B - (the policy's measured decision ms on the layout) - (the batch's slowest feature extraction)."""
-        return float(B) - self.plan_ms[(layout, model, policy)] - self.feature_ms[(self.tag, len(self.layouts[layout]), batch)]
+        return self.decision.planning_ms(B, layout, model, policy, self.tag, len(self.layouts[layout]), batch)
 
     def batch(self, layout, B, b, planning_ms):
         jobs = self.batches[(len(self.layouts[layout]), b)]
@@ -76,6 +77,35 @@ class Run:
         from qubo_portfolio.execution.simulate import Measured
         rows = [self.position[n] for n in batch.jobs]
         return Measured(self.F[rows], self.s[rows])
+
+
+WEIGHTING = {"et_q_plain": (performance.Forest, performance.FOREST_TOP), "knn_euclid": (performance.NearestNeighbours, None)}
+
+
+def predictions(run, models=tuple(WEIGHTING), uniform_weights=False):
+    """{model: prediction} of the run's predictors (stored names) for the split's instances, from the converted models and the
+    training profiles (their slope changes computed here, before any worker forks). `best_single` is the run's training mean
+    (`performance.training_mean.training_mean`: water-filling's values and the local search's one possible profile); with uniform_weights
+    the uniform weighting through `performance.predict` (TrainingMean), the run's point values of the one-call baselines
+    (`arrival_predict`), which is not water-filling's training mean (docs/DEPARTURES.md G4)."""
+    train = performance.load_train()
+    training = performance.TrainingProfiles.load(train, workers=WORKERS)
+    for s in sorted(set(run.profile_set.values())):
+        training.slopes(s)
+    weighting = {m: (w(), k) for m, (w, k) in WEIGHTING.items()}
+    if uniform_weights:
+        weighting["best_single"] = (performance.TrainingMean(len(train)), None)
+    x = None
+    out = {}
+    for m in models:
+        if m == "best_single" and not uniform_weights:
+            out[m] = training_mean(training, run.profile_set)
+            continue
+        if x is None:
+            x = performance.load_standardiser()(performance.quality_features(run.names, [run.pool[n] for n in run.names]))
+        w, k = weighting[m]
+        out[m] = performance.predict(w, x, run.names, training, run.profile_set, k)
+    return out
 
 
 def _load_lowest(item):
@@ -119,7 +149,7 @@ def _references(item):
 
 
 def references(run):
-    """{instance: (g*, g_rand)} of the reported loss."""
+    """{instance: (g*, g_rand)} of the reported loss; `run` needs only `names` and `pool` ({instance: pool})."""
     with ProcessPoolExecutor(WORKERS) as ex:
         return {n: (b, r) for n, b, r in ex.map(_references, [(run.pool[n], n) for n in run.names], chunksize=8)}
 
@@ -127,7 +157,7 @@ def references(run):
 def exported_losses(split_tag):
     """{(method, layout, deadline_s string, batch): loss string} of data/results/numbers/batches.csv.gz (written with %.8g)."""
     out = {}
-    with gzip.open(DATA / "results/numbers/batches.csv.gz", "rt", newline="") as f:
+    with gzip.open(paths.EXPORTED_BATCHES, "rt", newline="") as f:
         for r in csv.DictReader(f):
             if r["split"] == split_tag:
                 out[(r["method"], r["layout"], r["deadline_s"], int(r["batch"]))] = r["loss"]

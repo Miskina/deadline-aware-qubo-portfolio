@@ -4,8 +4,10 @@ import io
 import json
 import tempfile
 import unittest
+from unittest import mock
 from pathlib import Path
 
+from qubo_portfolio import paths
 from qubo_portfolio.data import datasets, index, layout
 
 MASTER = [
@@ -24,16 +26,15 @@ class DatasetCase(unittest.TestCase):
         self.root = Path(tmp.name)
         self.data = self.root / "data"
         self.data.mkdir()
-        saved = datasets.DATASETS, index.DATA, index.INDEX, index.FILES
-        self.addCleanup(lambda: [setattr(datasets, "DATASETS", saved[0]), setattr(index, "DATA", saved[1]),
-                                 setattr(index, "INDEX", saved[2]), setattr(index, "FILES", saved[3])])
-        datasets.DATASETS = self.root / "datasets"
-        datasets.DATASETS.mkdir()
-        index.DATA, index.INDEX, index.FILES = self.data, self.data / "INDEX.csv", self.data / "FILES.csv.gz"
+        patch = mock.patch.multiple(paths, DATASETS=self.root / "datasets", DATA=self.data, INDEX=self.data / "INDEX.csv",
+                                    FILES=self.data / "FILES.csv.gz")
+        patch.start()
+        self.addCleanup(patch.stop)
+        paths.DATASETS.mkdir()
         self.put("instances", instances=MASTER)
 
     def put(self, name, description="a description", stored_name=None, **payload):
-        (datasets.DATASETS / f"{name}.json").write_text(json.dumps(dict(name=stored_name or name, description=description, **payload)))
+        (paths.DATASETS / f"{name}.json").write_text(json.dumps(dict(name=stored_name or name, description=description, **payload)))
 
     def quiet(self, function, *args):
         out = io.StringIO()

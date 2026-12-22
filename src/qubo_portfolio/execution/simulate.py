@@ -5,12 +5,15 @@ Launch decisions use planned times only (with margins); measured times advance t
 deadline is cut there and keeps the iterations it completed, provided its set-up ended in time; on the FPGA it keeps its last
 whole block of ten.
 """
+from __future__ import annotations
+
 import math
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 
 import numpy as np
 
-from ..scheduling.problem import RANK
+from ..scheduling.problem import RANK, Batch, Call, Schedule
 
 TIME_TOL = 1e-9   # ms: a planned time fits the time left, and a call ends by the deadline, up to this
 
@@ -19,7 +22,7 @@ TIME_TOL = 1e-9   # ms: a planned time fits the time left, and a call ends by th
 class Executed:
     """One call as executed: launched with N_launched iterations (-1: not launched), read at N_read (-1: no draws)."""
     job: str
-    call: object
+    call: Call
     N_launched: int
     N_read: int
 
@@ -31,7 +34,7 @@ class Measured:
     s: np.ndarray
 
 
-def at_launch(batch, j, call, clock):
+def at_launch(batch: Batch, j: int, call: Call, clock: float) -> int:
     """App. B (i)-(iii): the N a call is launched with when its device's clock reads `clock` ms; -1 when it is not launched.
 
     (i) as planned if its planned time fits B - clock; (ii) else the largest N' whose planned time fits, down to 0 (a multiple of
@@ -47,7 +50,7 @@ def at_launch(batch, j, call, clock):
     return min(call.N, (int(math.floor(max(left - setup, 0.0) / batch.iteration_ms(j, c))) // g) * g)
 
 
-def at_deadline(batch, c, launched, clock, F, s):
+def at_deadline(batch: Batch, c: int, launched: int, clock: float, F: float, s: float) -> int:
     """App. B "At the deadline": the iterations a call launched at `clock` with `launched` iterations has completed by B, a whole
     number of blocks; -1 if its set-up had not ended by B. A call that ends by B keeps all of them."""
     B = batch.deadline_ms
@@ -59,9 +62,9 @@ def at_deadline(batch, c, launched, clock, F, s):
     return min(launched, (int(math.floor((B - clock - F) / s)) // g) * g)
 
 
-def run(schedule, batch, measured):
+def run(schedule: Schedule, batch: Batch, measured: Measured) -> list[Executed]:
     """Every device runs its calls back to back from D-hat: per call its launched and read N (`Executed`), device by device."""
-    out = []
+    out: list[Executed] = []
     for calls in schedule.devices:
         clock = float(schedule.start_ms)
         for job, call in calls:
@@ -76,7 +79,7 @@ def run(schedule, batch, measured):
     return out
 
 
-def value(draws, zero_value, rank=RANK):
+def value(draws: Sequence[np.ndarray], zero_value: float, rank: int = RANK) -> float:
     """What a job reports: the rank-th lowest gap among the pooled draws of its calls (each array sorted, at least the `rank`
     lowest); fewer than `rank` draws (no call read): the gap of the zero assignment."""
     pooled = np.concatenate([np.asarray(d, np.float64)[:rank] for d in draws]) if draws else np.zeros(0)
@@ -85,9 +88,9 @@ def value(draws, zero_value, rank=RANK):
     return float(np.partition(pooled, rank - 1)[rank - 1])
 
 
-def values(executed, batch, read):
+def values(executed: list[Executed], batch: Batch, read: Callable[[int, str, int], np.ndarray]) -> dict[str, float]:
     """{job: value} of a run: read(j, configuration, N) gives the sorted draws of job j's call read at N."""
-    reads = {job: [] for job in batch.jobs}
+    reads: dict[str, list[np.ndarray]] = {job: [] for job in batch.jobs}
     for e in executed:
         if e.N_read >= 0:
             reads[e.job].append(read(batch.jobs.index(e.job), e.call.configuration, e.N_read))

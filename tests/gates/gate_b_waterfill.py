@@ -2,13 +2,15 @@
 
     .venv/bin/python tests/gates/gate_b_waterfill.py [--split validation|test] [--limit K]
 
-Predictions: the TEMPORARY adapter migration/stored_prediction.py (the parent's code on the run's artefacts) until Part 3.
+Predictions: prediction.performance (Part 3) from the converted models; timing, margins and B' from prediction.timing.
 For et_q_plain and knn_euclid, every (layout, deadline, batch) of the split:
-  before sharing   waterfill.solve at the B' of minmax_wf, and at the B' of each copies policy (the local search's start), against
-                   match/wf_plans.csv.gz (for_policy): per job the device, configuration, N and planned ms, exact
-  after sharing    WaterFilling().plan at the B' of minmax_wf against match/jobs.csv.gz (arm lgbm_huber_arrival, minmax_wf): per
-                   job the device, configuration, N_plan and the share B_j (job_budget_ms), exact; then the plan executed
-                   (LaunchOrder, simulate.run, the energy-first reader) against N_launch, T_real and q_deadline, exact
+  before sharing   the level search (all_pairs) and lower_each_device, i.e. WaterFilling(refine=(lower_each_device,)), at the B' of
+                   minmax_wf and at the B' of each copies policy (the local search's start), against match/wf_plans.csv.gz
+                   (for_policy): per job the device, configuration, N and planned ms, exact
+  after sharing    share_as_run on that plan at the B' of minmax_wf against match/jobs.csv.gz (arm lgbm_huber_arrival,
+                   minmax_wf): per job the device, configuration and N_plan, exact; WaterFilling() (default: lower_each_device, share_as_run) gives the same plan;
+                   then the plan executed (LaunchOrder, simulate.run, the energy-first reader) against N_launch, T_real and
+                   q_deadline, exact
 """
 import argparse
 import sys
@@ -20,9 +22,8 @@ from pathlib import Path
 
 sys.dont_write_bytecode = True
 HERE = Path(__file__).resolve().parent
-sys.path[:0] = [str(HERE), str(HERE.parents[1] / "migration")]
+sys.path.insert(0, str(HERE))
 import common  # noqa: E402
-import stored_prediction  # noqa: E402
 
 from qubo_portfolio.execution import simulate  # noqa: E402
 from qubo_portfolio.scheduling import waterfill  # noqa: E402
@@ -55,21 +56,22 @@ def task(args):
                 if Bp < 1.0 and policy != "minmax_wf":
                     continue
                 batch = run.batch(layout, B, b, Bp)
-                rows, prob, ref, value = waterfill.solve(batch, P)
+                level = waterfill.level_search(batch, P)
+                start = waterfill.lower_each_device(level.plan, level, batch, P)
                 stored = wfp.get((model, layout, B, b, policy))
-                got = [(batch.jobs[j], d, batch.configurations[prob.pairs[p][1]], N, t) for j, d, p, N, t in rows]
+                got = [(job, c.device, c.configuration, c.N, batch.planned_ms(j, c)) for j, job in enumerate(batch.jobs)
+                       for c in calls(start, job)]
                 check(f"before sharing ({'minmax_wf' if policy == 'minmax_wf' else 'copies start'})",
                       stored is not None and sorted(got) == sorted(stored), where + f" {policy}: {sorted(got)} vs {sorted(stored or [])}")
                 if policy != "minmax_wf":
                     continue
-                fill = waterfill.share_spare_time(rows, batch, P)
                 st = jobs[(model, layout, B, b)]
-                mine = [(batch.jobs[j], d, batch.configurations[c], N, share) for j, d, c, share, N in fill]
-                check("after sharing (device, configuration, N, B_j)", sorted(mine) == sorted(x[:5] for x in st),
-                      where + f": {sorted(mine)} vs {sorted(x[:5] for x in st)}")
-                plan, _, _ = waterfill.WaterFilling().plan(batch, P)
-                check("planner = solve + share", {j: [(c.device, c.configuration, c.N) for c in calls(plan, j)] for j in batch.jobs}
-                      == {x[0]: [x[1:4]] for x in mine}, where)
+                shared = waterfill.share_as_run(start, level, batch, P)
+                mine = [(j, c.device, c.configuration, c.N) for j in batch.jobs for c in calls(shared, j)]
+                check("after sharing (device, configuration, N)", sorted(mine) == sorted(x[:4] for x in st),
+                      where + f": {sorted(mine)} vs {sorted(x[:4] for x in st)}")
+                plan = waterfill.WaterFilling().plan(batch, P).plan
+                check("planner (default) = level search + rules", plan == shared, where)
                 ex = simulate.run(LaunchOrder().schedule(plan, batch), batch, run.measured(batch))
                 vals = simulate.values(ex, batch, truth.reader(batch, "energy_first"))
                 by = {e.job: e for e in ex}
@@ -101,9 +103,7 @@ def main():
         for r in J.itertuples():
             jobs.setdefault((r.model, r.layout, int(r.budget_ms), int(r.batch)), []).append(
                 (r.instance, int(r.slot), r.configuration, int(r.N_plan), float(r.job_budget_ms), int(r.N_launch), int(r.T_real), float(r.q_deadline), int(r.L)))
-        pred = {m: stored_prediction.StoredPrediction(split, m) for m in MODELS}
-        for m in MODELS:
-            pred[m]._curves
+        pred = common.predictions(run, MODELS)
         _W.update(run=run, truth=common.Truth(run), pred=pred, wfp=wfp, jobs=jobs, limit=args.limit)
         print(f"{split}: inputs read in {time.perf_counter() - t0:.0f} s", flush=True)
         n, bad, first = Counter(), Counter(), {}
