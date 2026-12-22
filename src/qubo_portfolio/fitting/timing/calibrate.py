@@ -1,4 +1,4 @@
-"""The margins of a configuration's call-time model (design note 17; paper, Sec. 4.1): out-of-fold predictions on its training
+"""Training set. The margins of a configuration's call-time model (design note 17; paper, Sec. 4.1): out-of-fold predictions on its training
 rows (5 folds by sha256(key) mod 5; a base fitted on the model's own rows is refitted per fold), the errors
 e = log(measured / predicted) of F and s paired per (instance, encoding), and their q90 per target. `margins.Margins.of` turns
 them into 1 + max(0, expm1(q90)). The run stored the q90 rounded to 6 significant digits (store.ROUNDING)."""

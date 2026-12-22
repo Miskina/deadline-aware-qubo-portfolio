@@ -36,10 +36,10 @@ import common  # noqa: E402
 from qubo_portfolio import gap, paths  # noqa: E402
 from qubo_portfolio.execution import simulate  # noqa: E402
 from qubo_portfolio.data import portfolio  # noqa: E402
+from qubo_portfolio.fitting.single_best import pick_single_best  # noqa: E402
 from qubo_portfolio.prediction import timing  # noqa: E402
 from qubo_portfolio.prediction.point import RunPointValues  # noqa: E402
-from qubo_portfolio.scheduling.baselines import (AlgorithmQueue, GreedyStart, HardwareAwareGreedy, JobByJob,  # noqa: E402
-                                                 pick_single_best)
+from qubo_portfolio.scheduling.baselines import AlgorithmQueue, GreedyStart, HardwareAwareGreedy, JobByJob  # noqa: E402
 from qubo_portfolio.scheduling.local_search import LocalSearch  # noqa: E402
 from qubo_portfolio.scheduling.problem import calls  # noqa: E402
 from qubo_portfolio.scheduling.sequencing import LaunchOrder  # noqa: E402

@@ -57,9 +57,9 @@ def execute(run, truth, batch, plan):
 
 
 def copies_gate(run, truth, refs, exported, tally, limit):
-    C = common.read_csv(RUN_ / "match/copies_calls.csv.gz")
-    J = common.read_csv(RUN_ / "match/copies_jobs.csv.gz")
-    Bt = common.read_csv(RUN_ / "match/copies_batches.csv")
+    C = common.read_csv(common.RUN / run.split / "match/copies_calls.csv.gz")
+    J = common.read_csv(common.RUN / run.split / "match/copies_jobs.csv.gz")
+    Bt = common.read_csv(common.RUN / run.split / "match/copies_batches.csv")
     calls = {(r.model, r.policy, r.layout, int(r.budget_ms), int(r.batch), r.instance): json.loads(r.calls) for r in C.itertuples()}
     stored = {(r.model, r.policy, r.layout, int(r.budget_ms), int(r.batch), r.instance): (r.value, json.loads(r.real)) for r in J.itertuples()}
     Bt = Bt[Bt.arm == common.ARRIVAL]
@@ -99,7 +99,7 @@ def copies_gate(run, truth, refs, exported, tally, limit):
 
 
 def one_call_gate(run, truth, refs, exported, tally, limit):
-    J = common.read_csv(RUN_ / "match/jobs.csv.gz")
+    J = common.read_csv(common.RUN / run.split / "match/jobs.csv.gz")
     J = J[(J.arm == common.ARRIVAL) & J.policy.isin(["minmax_wf"]) & J.model.isin(["et_q_plain", "knn_euclid"])]
     for (model, policy, layout, B, b), g in list(J.groupby(["model", "policy", "layout", "budget_ms", "batch"], sort=True))[:limit or None]:
         B, b = int(B), int(b)
@@ -126,7 +126,6 @@ def one_call_gate(run, truth, refs, exported, tally, limit):
 
 
 def main():
-    global RUN_
     a = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     a.add_argument("--split", choices=list(common.SPLITS), action="append")
     a.add_argument("--limit", type=int, default=0, help="only the first K batches per plan family (smoke)")
@@ -135,7 +134,6 @@ def main():
     for split in args.split or list(common.SPLITS):
         t0 = time.perf_counter()
         run = common.Run(split)
-        RUN_ = common.RUN / split
         truth = common.Truth(run)
         refs = common.references(run)
         exported = common.exported_losses(run.tag)
@@ -151,6 +149,5 @@ def main():
     raise SystemExit(1 if failed else 0)
 
 
-RUN_ = None
 if __name__ == "__main__":
     main()

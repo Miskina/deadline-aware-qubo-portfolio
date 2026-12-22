@@ -1,0 +1,12 @@
+The data of this project, deposited on Zenodo (https://doi.org/10.5281/zenodo.25482285), and the data set descriptions in datasets/ are
+licensed under the Creative Commons Attribution 4.0 International licence (CC BY 4.0).
+
+    Summary       https://creativecommons.org/licenses/by/4.0/
+    Legal text    https://creativecommons.org/licenses/by/4.0/legalcode
+
+You may share and adapt the data, also commercially, if you give credit: cite the Zenodo record and say whether you changed anything.
+
+Not covered:
+  - The code, and the scripts deposited with the data: MIT, see LICENSE.
+  - MQLib's Max-Cut graphs (Dunning, Gupta and Silberholz). They are not part of the data, which only lists them by name and checksum;
+    scripts/download_mqlib.py gets them from the library's own storage, under their own terms.

@@ -166,6 +166,13 @@ class Pairing(unittest.TestCase):
         with self.assertRaises(TableError):
             tables.wide(self.b.drop(index=0), {"W": ("r", WF), "L": ("r", LS)})
 
+    def test_wide_refuses_arms_of_different_populations(self):
+        for column, other in (("split", "validation"), ("study", "other"), ("protocol", "other")):
+            b = self.b.copy()
+            b.loc[b.policy == LS, column] = other if (b[column] != other).all() else "test"
+            with self.subTest(column), self.assertRaises(TableError):
+                tables.wide(b, {"W": ("r", WF), "L": ("r", LS)})
+
 
 class Writing(unittest.TestCase):
     def test_round_trip_exact(self):

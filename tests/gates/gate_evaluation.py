@@ -125,7 +125,10 @@ def part_a(split, refs, tally, execution):
     with gzip.open(paths.NUMBERS / "batches.csv.gz", "rt") as f:
         want = [r for r in f.read().splitlines()[1:] if r.startswith(tag + ",") and r.split(",")[1] in SIX]
     tally.check(f"A4 {split}: export.batches text = stored lines, in order", text == want)
-    tally.check(f"A4 {split}: export.jobs text = stored lines (as a set)", set(export.text(xj, "jobs").splitlines()[1:]) == set(lines))
+    def batch_of(line):
+        _, method, layout, deadline, batch = line.split(",")[:5]
+        return method, layout, float(deadline), int(batch)
+    tally.check(f"A4 {split}: export.jobs text = stored lines, in the stored order within every batch", export.text(xj, "jobs").splitlines()[1:] == sorted(lines, key=batch_of))
     summ = common.read_csv(paths.NUMBERS / "summary.csv", dtype=str)
     mine = export.text(export.summary(b), "summary").splitlines()[1:]
     want = {",".join(r) for r in summ[(summ.split == tag) & summ.method.isin(SIX)].itertuples(index=False)}
@@ -233,16 +236,16 @@ def table_block(lines, title):
 
 
 def sbs(b):
-    """The single best solver per (layout, deadline): the queue with the lowest validation mean of clipped losses."""
+    """The single best solver per (layout, deadline): the queue with the lowest validation mean batch loss."""
     queues = [m for m in export.METHODS if m.startswith("queue+")]
-    v = wt.clip(tw(b, "validation", queues))
+    v = tw(b, "validation", queues)
     pick = cast(pd.Series, v.groupby(["layout", "deadline_ms"]).mean().idxmin(axis=1))
-    t = wt.clip(tw(b, "test", queues))
+    t = tw(b, "test", queues)
     return pd.Series([t.at[k, pick[cast(tuple, k)[:2]]] for k in t.index], index=t.index), pick
 
 
 def worst(j, method, split="test", order="source_order"):
-    """Instance of the method's worst job (clipped, first in `order`) per observation, indexed (layout, deadline_ms, batch)."""
+    """Instance of the method's worst job (first in `order`) per observation, indexed (layout, deadline_ms, batch)."""
     x = j[(j.split == split) & (j.policy == M[method])]
     r = batch_rows(x, order).set_index(["layout", "deadline_ms", "batch"]).sort_index()
     return r.worst_instance, r.worst_family
@@ -265,7 +268,7 @@ def fmt4(v):
 def part_c(b, j, tally, label, full=False):
     lines = paths.SIM_NUMBERS.read_text().splitlines()
     names = list(export.METHODS) if not full else SIX
-    T = wt.clip(tw(b, "test", names))
+    T = tw(b, "test", names)
     if not full:
         T["single best solver"], pick = sbs(b)
         tally.check(f"C  {label}: single best solver picks = sim_numbers line 2",

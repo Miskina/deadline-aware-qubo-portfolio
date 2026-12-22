@@ -1,0 +1,65 @@
+✓ supports the conclusion, ✗ speaks against it (exploratory: a second test, in the other direction), – unclear; in brackets: a deadline left out of the count
+
+1. Joint planning is better
+                                    0.5 s    1 s    2 s    3 s    5 s
+static portfolio - ours                 ✓      ✓      ✓      ✓      ✓
+Módos adapted - ours                    ✓      ✓      ✓      ✓      ✓
+training mean, local search - ours      ✓      ✓      ✓      ✓      ✓
+greedy - water-filling                (–)      ✓      ✓      ✓      ✓
+counted: 19 ✓, 0 ✗, 0 –; with Holm over all of them together 19 of 19 ✓ stay
+the paper's statements: 6 of 6 hold
+
+2a. Several calls per job help
+                                                                            0.5 s    1 s    2 s    3 s    5 s
+one call - several calls, expected maximum regret, 1 job per device             ✓      ✓      ✓      ✓      ✓
+one call - several calls, maximum expected regret, 1 job per device             ✓      ✓      ✓      ✓      ✓
+one call - several calls, regret on the average profile, 1 job per device       ✓      ✓      ✓      ✓      ✓
+one call - several calls, expected maximum regret, 2 jobs per device            –      ✓      ✓      ✓      ✓
+one call - several calls, maximum expected regret, 2 jobs per device            –      –      ✓      ✓      ✓
+one call - several calls, regret on the average profile, 2 jobs per device      –      –      ✓      ✓      ✓
+counted: 25 ✓, 0 ✗, 5 –; with Holm over all of them together 25 of 25 ✓ stay
+the paper's statements: 1 of 1 hold
+caveat: validation batches on three layouts, every variant charged the same decision time
+
+2b. Local search improves on water-filling alone
+                                                                        0.5 s    1 s    2 s    3 s    5 s
+water-filling - ours                                                      (–)      ✓      ✓      ✓      ✓
+standard deviation of batch loss: water-filling - ours                      –      –      –      –      ✓
+99th percentile of batch loss: water-filling - ours                         –      –      ✓      ✓      ✓
+batches better - worse than water-filling, %, by more than 0.01 points      ✓      ✓      ✓      ✓      ✓
+batches better - worse than water-filling, %, by more than 0.1 points       ✓      ✓      ✓      ✓      ✓
+batches better - worse than water-filling, %, by more than 0.3 points       ✓      ✓      ✓      ✓      ✓
+batches better - worse than water-filling, %, by more than 1 points         –      –      –      –      –
+counted: 23 ✓, 0 ✗, 11 –; with Holm over all of them together 18 of 23 ✓ stay
+the paper's statements: 2 of 2 hold
+caveat: the two also differ in objective, search and planning time, so this is no evidence for several calls alone
+
+2c. Starting the local search from the water-filling plan makes it more robust than from the empty plan
+                                                                                   0.5 s    1 s    2 s    3 s    5 s
+start from the empty plan - ours                                                       ✓      ✓      ✓      ✓      ✓
+batches worse than water-filling, %: empty start - ours, by more than 0.01 points      –      –      –      –      –
+batches worse than water-filling, %: empty start - ours, by more than 0.1 points       ✓      –      –      –      –
+batches worse than water-filling, %: empty start - ours, by more than 0.3 points       –      ✓      –      –      –
+batches worse than water-filling, %: empty start - ours, by more than 1 points         –      –      –      –      –
+standard deviation of batch loss: empty start - ours                                   ✓      ✓      ✓      ✓      –
+99th percentile of batch loss: empty start - ours                                      –      –      –      –      –
+counted: 11 ✓, 0 ✗, 24 –; with Holm over all of them together 4 of 11 ✓ stay
+the paper's statements: 2 of 2 hold
+
+3. The advantage over the static portfolio grows with more jobs than devices
+                                                                0.5 s    1 s    2 s    3 s    5 s
+static portfolio - ours, 2 jobs per device                          ✓      ✓      ✓      ✓      ✓
+growth of static portfolio - ours, from 1 to 2 jobs per device      ✓      ✓      ✓      ✓      ✓
+counted: 10 ✓, 0 ✗, 0 –; with Holm over all of them together 10 of 10 ✓ stay
+the paper's statements: 1 of 1 hold
+
+4. Live execution matches simulation
+                                                   0.5 s    1 s    2 s    3 s    5 s
+validation: live - simulated within +-0.05 points    (✓)      ✓      ✓      ✓      ✓
+test: live - simulated within +-0.05 points          (–)      ✓      ✓      ✓      ✓
+an indication only, not counted:
+validation: the same, in blocks of 12 jobs           (✓)      ✓      ✓      ✓      ✓
+test: the same, in blocks of 12 jobs                 (–)      ✓      ✓      ✓      ✓
+counted: 8 ✓, 0 ✗, 0 –; with Holm over all of them together 8 of 8 ✓ stay
+the paper's statements: 2 of 2 hold
+caveat: the runs show no rare long delay, and cannot rule one out: the blocks are five, the same jobs on every layout

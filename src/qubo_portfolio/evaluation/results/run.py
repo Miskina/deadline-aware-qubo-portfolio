@@ -82,6 +82,11 @@ def _placed(j: pd.DataFrame) -> pd.DataFrame:
 POOLS = {"mqlib": "mqlib", "native": "generated", "generated": "generated"}
 
 
+def families(data: Path = paths.DATA) -> dict[str, str]:
+    """{instance: the family as the paper labelled it}."""
+    return read_exact(paths.within(data, paths.BUILD_INSTANCES)).drop_duplicates("instance").set_index("instance").family.to_dict()
+
+
 def _labels(j: pd.DataFrame, data: Path, hashes: Mapping[str, str] | None, seen: dict[str, str]) -> pd.DataFrame:
     """pool from the master list; family as the paper labelled it, from the performance build's instance table (the exporter's
     source: generated families carry the prefix `native:`)."""

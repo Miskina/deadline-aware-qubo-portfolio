@@ -75,7 +75,7 @@ def main():
             rec = {r["name"]: r for r in p.info["passes"]}
             if rec["base"]["order"] != side["adaptive"]["order"]:
                 problems.append("base order differs")
-            if algo == "sa" and abs(sampler.T_start - side.get("T_start", sampler.T_start)) > 0:
+            if isinstance(sampler, SASampler) and abs(sampler.T_start - side.get("T_start", sampler.T_start)) > 0:
                 problems.append(f"T_start {sampler.T_start!r} != stored {side['T_start']!r}")
             shared = sorted(set(p.counts.tolist()) & set(grid.tolist()))
             pos_new = {c: i for i, c in enumerate(p.counts.tolist())}

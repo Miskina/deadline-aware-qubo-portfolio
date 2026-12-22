@@ -3,10 +3,10 @@
     base.json       the configuration's name; per target the base (kind and parameters) and the booster's input columns
     margins.json    log_error: the out-of-fold q90 log errors per target, the margins' input
     fit.json        the manifest (design note 17): inputs with their hashes, settings, the hashes of the four files above
-written once from the run's builds by migration/convert_models.py, or by `fit.main` (`save`). The 22 converted models' manifests
-(kind "converted") are kept outside their unit, under CONVERTED_MANIFESTS/<algorithm>/<device>/fit.json.
+written once from the run's builds by migration/convert_models.py, or by fitting.timing.fit (`save`). The 22 converted models' manifests
+(kind "converted") are kept outside their unit, under CONVERTED_MANIFESTS/<algorithm>/<device>/fit.json
+(written once by migration/timing_manifests.py).
 
-    python -m qubo_portfolio.prediction.timing.store converted     write the converted models' manifests (never overwrites)
     python -m qubo_portfolio.prediction.timing.store check [ROOT]  integrity and inputs_current of every model under ROOT
 """
 import json
@@ -94,16 +94,20 @@ def _tree_now(unit: str) -> str:
 
 
 def inputs_current(folder: Path) -> list[str]:
-    """What has changed since the fit (empty: nothing): the data set description, and every input unit, rehashed now."""
+    """What has changed since the fit (empty: nothing): the data set description, and every input unit, rehashed now. A released unit
+    whose private details were replaced counts as unchanged if it is the released one and was made from the fit's."""
+    from ...data.archives import read_rows
     from ...data.index import sha256
     m = manifest(folder)
     if m is None:
         return ["no manifest"]
+    released = {(r["unit"], r["original"]): r["released"] for r in read_rows(paths.ORIGINAL)} if paths.ORIGINAL.exists() else {}
     out = []
     d = m["inputs"].get("description")
     if d and sha256(paths.DATASETS / f"{d['name']}.json") != d["sha256"]:
         out.append(f"description {d['name']}")
-    out += [u["unit"] for u in m["inputs"]["units"] + m.get("converted", {}).get("units", []) if _tree_now(u["unit"]) != u["tree_sha256"]]
+    out += [u["unit"] for u in m["inputs"]["units"] + m.get("converted", {}).get("units", []) 
+            if _tree_now(u["unit"]) not in (u["tree_sha256"], released.get((u["unit"], u["tree_sha256"])))]
     return out
 
 
@@ -185,54 +189,12 @@ def save(folder: Path, configuration: str, targets: Mapping[str, tuple[lightgbm.
     (folder / MANIFEST).write_text(json.dumps(dict(record, outputs=output_hashes(folder)), indent=1) + "\n")
 
 
-# ------------------------------------------------------------------ the converted models' manifests
-
-def converted_record(folder: Path, record: Mapping[str, Any]) -> dict[str, Any]:
-    """The manifest of a model converted from the run's build: `record` (inputs as fit.record computes them for its spec) with
-    the run's settings (the build's build_info.json) and the build and margin units."""
-    from ...data.index import sha256
-    p = json.loads((Path(folder) / "base.json").read_text())
-    machine = record["inputs"]["description"]["name"].removeprefix("timing_")
-    build = paths.PROCESSED / f"timing_models/{machine}/build"
-    info = json.loads((build / "build_info.json").read_text())
-    rel = str(build.relative_to(paths.DATA))
-    settings = dict(record["settings"], threads=info["threads"]["learner_n_jobs"], versions=info["versions"],
-                    commit=dict(parent=info["git"]["commit"], dirty=info["git"]["dirty"]))
-    settings["lightgbm"] = dict(settings["lightgbm"], n_jobs=info["threads"]["learner_n_jobs"])
-    settings["base"] = {t: dict(b, params=p["targets"][t]["base"]) for t, b in settings["base"].items()}
-    converted = dict(by="migration/convert_models.py", build=p["build"], models={t: p["targets"][t]["model"] for t in TARGETS},
-                     build_info_sha256=sha256(build / "build_info.json"),
-                     units=units([rel, str(paths.PROCESSED.relative_to(paths.DATA) / "margins")]))
-    return dict(record, kind="converted", settings=settings, converted=converted, outputs=output_hashes(folder))
-
-
-def write_converted(root: Path = paths.TIMING_MODELS, out: Path = CONVERTED_MANIFESTS) -> list[Path]:
-    """The manifests of the 22 converted models (fit.RUN_FITS), under out/<algorithm>/<device>/fit.json. Never overwrites."""
-    from . import fit
-    written = []
-    for spec in fit.RUN_FITS:
-        folder = Path(root) / spec.algorithm / spec.device
-        target = Path(out) / spec.algorithm / spec.device / MANIFEST
-        if target.exists():
-            raise SystemExit(f"{target} exists; not overwritten")
-        prepared = fit.prepare_configuration(spec)
-        record = converted_record(folder, fit.record(spec, prepared, threads=0))
-        target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_text(json.dumps(record, indent=1) + "\n")
-        written.append(target)
-    return written
-
-
 def main() -> None:
     import argparse
     a = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    a.add_argument("command", choices=["converted", "check"])
+    a.add_argument("command", choices=["check"])
     a.add_argument("root", nargs="?", type=Path, default=paths.TIMING_MODELS)
     args = a.parse_args()
-    if args.command == "converted":
-        for p in write_converted(args.root):
-            print(f"wrote {p}")
-        return
     bad = 0
     for folder in folders(args.root):
         broken, changed = verify(folder), inputs_current(folder)

@@ -1,7 +1,7 @@
 """Writing and reading a new simulation's tables at full precision (design note 14, §1).
 
 A results folder holds batches.csv.gz, jobs.csv.gz (floats %.17g, read back with the round-trip parser, so every float is the
-same double; missing stays an empty field) and manifest.json (tables.Manifest plus the sha256 of the two tables). gzip without a
+same double; missing stays an empty field), an experiment's own columns in extra.csv.gz (keyed as the batches, if it has any) and manifest.json (tables.Manifest plus the sha256 of the two tables). gzip without a
 time stamp, so equal tables give equal bytes. A folder is written once."""
 from __future__ import annotations
 
@@ -18,18 +18,21 @@ from .tables import BATCH_COLUMNS, JOB_COLUMNS, Manifest, TableError, check_tabl
 
 FLOAT_FORMAT = "%.17g"
 FILES = {"batch": "batches.csv.gz", "job": "jobs.csv.gz"}
+EXTRA = "extra.csv.gz"
 
 
-def write(folder: Path, batches: pd.DataFrame, jobs: pd.DataFrame, manifest: Manifest) -> None:
+def write(folder: Path, batches: pd.DataFrame, jobs: pd.DataFrame, manifest: Manifest, extra: pd.DataFrame | None = None) -> None:
     folder = Path(folder)
     check_tables(batches, jobs)
     folder.mkdir(parents=True)
     hashes = {}
-    for kind, t in (("batch", batches), ("job", jobs)):
-        path = folder / FILES[kind]
-        with gzip.GzipFile(path, "wb", mtime=0) as f:
-            f.write(frame(t, kind).to_csv(index=False, float_format=FLOAT_FORMAT).encode())
-        hashes[FILES[kind]] = index.sha256(path)
+    tables = {FILES["batch"]: frame(batches, "batch"), FILES["job"]: frame(jobs, "job")}
+    if extra is not None:
+        tables[EXTRA] = extra
+    for name, t in tables.items():
+        with gzip.GzipFile(folder / name, "wb", mtime=0) as f:
+            f.write(t.to_csv(index=False, float_format=FLOAT_FORMAT).encode())
+        hashes[name] = index.sha256(folder / name)
     (folder / "manifest.json").write_text(json.dumps({**dataclasses.asdict(manifest), "tables": hashes}, indent=1) + "\n")
 
 
@@ -50,3 +53,8 @@ def read(folder: Path) -> tuple[pd.DataFrame, pd.DataFrame, Manifest]:
         out.append(frame(t, kind))
     check_tables(*out)
     return out[0], out[1], Manifest(**m)
+
+
+def read_extra(folder: Path) -> pd.DataFrame:
+    """The experiment's own columns, one row per result."""
+    return read_exact(Path(folder) / EXTRA)

@@ -27,9 +27,9 @@ import common  # noqa: E402
 
 from qubo_portfolio import gap, paths  # noqa: E402
 from qubo_portfolio.data import batches, datasets, feature_times  # noqa: E402
-from qubo_portfolio.evaluation import static_tuning as st  # noqa: E402
+from qubo_portfolio.fitting import static_portfolio as st  # noqa: E402
 from qubo_portfolio.execution import simulate  # noqa: E402
-from qubo_portfolio.prediction.timing.fit import RUN_FITS  # noqa: E402
+from qubo_portfolio.fitting.timing.fit import RUN_FITS  # noqa: E402
 from qubo_portfolio.scheduling.baselines.static import Recipe, StaticPortfolio  # noqa: E402
 from qubo_portfolio.scheduling.problem import calls  # noqa: E402
 from qubo_portfolio.scheduling.sequencing import LaunchOrder  # noqa: E402

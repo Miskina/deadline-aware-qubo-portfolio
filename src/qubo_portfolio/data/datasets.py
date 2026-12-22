@@ -16,7 +16,7 @@ import json
 from collections import Counter
 
 from .. import paths
-from . import index, layout
+from . import archives, index, layout
 
 MASTER = "instances"
 RECORD = ("name", "pool", "n", "family", "split")
@@ -113,22 +113,26 @@ def files(name, kinds=None):
 
 
 def check(name):
-    """The files and measurement folders of a data set against the index. Returns (missing, not made yet); marks the units read."""
+    """The files and measurement folders of a data set against the index. Returns (missing, not made yet, another's: MQLib's graphs, which
+    the released data lists and does not hold, scripts/download_mqlib.py); marks the units read."""
     d = load(name)
     rows = index.read()
     unit_of = {f["path"]: f["unit"] for f in index.read_files()}
     to_make = [r["path"] for r in rows if r["state"] in index.ABSENT]
     present = {r["path"]: r["unit"] for r in rows if r["state"] not in index.ABSENT}
-    missing, later, touched = [], [], set()
+    listed = {r["path"] for r in archives.read_rows(paths.EXTERNAL)} if paths.EXTERNAL.exists() else set()
+    missing, later, others, touched = [], [], [], set()
     for p in files(name) if names(name) else []:
         if p in unit_of:
             touched.add(unit_of[p])
         elif any(p == t or p.startswith(t + "/") for t in to_make):
             later.append(p)
+        elif p in listed:
+            others.append(p)
         else:
             missing.append(p)
-    for conf, paths in source_lists(d):
-        for p in paths:
+    for conf, folders in source_lists(d):
+        for p in folders:
             unit = next((u for base, u in present.items() if p == base or p.startswith(base + "/")), None)
             if unit is None or not any(q == p or q.startswith(p + "/") for q in unit_of):
                 missing.append(p)
@@ -138,7 +142,7 @@ def check(name):
         if r["unit"] in touched:
             r["read_by"] = ";".join(sorted(set(filter(None, r["read_by"].split(";"))) | {f"dataset:{name}"}))
     index.write(rows)
-    return missing, later
+    return missing, later, others
 
 
 def describe(name):
@@ -168,9 +172,10 @@ def main():
     elif a.command == "check":
         bad = 0
         for name in a.args or every:
-            missing, later = check(name)
+            missing, later, others = check(name)
             bad += bool(missing)
             note = f"; {len(later)} files not made yet (e.g. {later[0]})" if later else ""
+            note += f"; {sum((paths.DATA / p).exists() for p in others)} of its {len(others)} MQLib graphs downloaded" if others else ""
             print(f"{'FAIL' if missing else 'ok  '} {name}" + (f": {len(missing)} not in the index (e.g. {missing[0]})" if missing else "") + note)
         raise SystemExit(1 if bad else 0)
     elif not a.args:

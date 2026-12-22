@@ -7,7 +7,7 @@ One call per job, planned on the point values at B' (the predicted value of the 
     greedy.py       HardwareAwareGreedy (greedy), GreedyStart (the local search's start from it)
     job_by_job.py   JobByJob (job by job, more couplings first; or the hash order)
     queues.py       AlgorithmQueue (one algorithm, queued over the devices that run it)
-    single_best.py  pick_single_best (on validation), SingleBest
+    single_best.py  SingleBest (picked by fitting/single_best.py)
 
 One call per job, planned on the predicted curves, the pairs fixed first:
 
@@ -23,12 +23,12 @@ from .job_by_job import JobByJob, independent_first_available, rank_costs, size_
 from .modos import Modos
 from .pairs_first import PairsFirst, pairs_by_quality, pairs_by_time
 from .queues import AlgorithmQueue, algo_queue
-from .single_best import SingleBest, method_order, pick_single_best
+from .single_best import SingleBest
 from .static import Recipe, StaticPortfolio, recipes
 from .steps import OwnEnd, PointPrediction, masked, planned_n, point_values
 
 __all__ = ["AlgorithmQueue", "GreedyStart", "HardwareAwareGreedy", "JobByJob", "Modos", "OwnEnd", "PairsFirst",
            "PointPrediction", "Recipe", "SingleBest", "StaticPortfolio",
            "algo_queue", "hardware_aware_greedy", "independent_first_available", "instance_order", "least_knot", "masked",
-           "method_order", "pairs_by_quality", "pairs_by_time", "pick_single_best", "planned_n", "point_values", "rank_costs",
+           "pairs_by_quality", "pairs_by_time", "planned_n", "point_values", "rank_costs",
            "recipes", "size_order"]

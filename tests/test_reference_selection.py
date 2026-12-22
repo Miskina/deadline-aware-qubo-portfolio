@@ -5,8 +5,9 @@ import numpy as np
 import pandas as pd
 
 from qubo_portfolio.data.profiles import Profile
-from qubo_portfolio.evaluation import reference, selection
+from qubo_portfolio.evaluation import reference
 from qubo_portfolio.evaluation.results.tables import TableError
+from qubo_portfolio.fitting import selection
 from qubo_portfolio.scheduling.problem import RANK
 
 

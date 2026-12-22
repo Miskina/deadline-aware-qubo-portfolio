@@ -6,7 +6,7 @@ import numpy as np
 import pandas as pd
 
 from qubo_portfolio.data import batches
-from qubo_portfolio.evaluation import static_tuning
+from qubo_portfolio.fitting import static_portfolio
 from qubo_portfolio.scheduling.baselines.static import Recipe, StaticPortfolio, recipes
 from qubo_portfolio.scheduling.problem import Batch, Call, calls
 
@@ -73,23 +73,23 @@ class Calls(unittest.TestCase):
 
 class Choice(unittest.TestCase):
     def losses(self, rows):
-        return pd.DataFrame(rows, columns=pd.Index(static_tuning.COLUMNS))
+        return pd.DataFrame(rows, columns=pd.Index(static_portfolio.COLUMNS))
 
     def test_lowest_mean_per_layout_and_deadline(self):
         t = self.losses([("L", 500, "one:x", 0, 1.0), ("L", 500, "all:x", 0, 4.0), ("L", 500, "one:x", 1, 3.0),
                          ("L", 500, "all:x", 1, 1.0), ("L", 1000, "one:x", 0, 2.0), ("L", 1000, "all:x", 0, -1.0)])
-        m = static_tuning.mean_losses(t)
+        m = static_portfolio.mean_losses(t)
         self.assertEqual(list(m.itertuples(index=False, name=None)),
                          [("L", 500, "one:x", 2.0), ("L", 500, "all:x", 2.5), ("L", 1000, "one:x", 2.0), ("L", 1000, "all:x", -1.0)])
-        self.assertEqual(list(static_tuning.choose(m).recipe), ["one:x", "all:x"])
+        self.assertEqual(list(static_portfolio.choose(m).recipe), ["one:x", "all:x"])
 
     def test_equal_means_go_to_the_first_name(self):
         t = self.losses([("L", 500, "one:x", 0, 1.0), ("L", 500, "all:y", 0, 1.0), ("L", 500, "all:x", 0, 1.0)])
-        self.assertEqual(list(static_tuning.choose(static_tuning.mean_losses(t)).recipe), ["all:x"])
+        self.assertEqual(list(static_portfolio.choose(static_portfolio.mean_losses(t)).recipe), ["all:x"])
 
     def test_charge_is_added_before_it_is_subtracted(self):
-        self.assertEqual(static_tuning.planning_ms(0.3, 0.1, 0.2), 0.3 - (0.1 + 0.2))
-        self.assertNotEqual(static_tuning.planning_ms(0.3, 0.1, 0.2), 0.3 - 0.1 - 0.2)
+        self.assertEqual(static_portfolio.planning_ms(0.3, 0.1, 0.2), 0.3 - (0.1 + 0.2))
+        self.assertNotEqual(static_portfolio.planning_ms(0.3, 0.1, 0.2), 0.3 - 0.1 - 0.2)
 
 
 class Batches(unittest.TestCase):

@@ -1,4 +1,4 @@
-"""Choosing the static portfolio's recipe on training batches (paper, Sec. 5 "Baselines"; design note 19): per layout and
+"""Training batches. Choosing the static portfolio's recipe on training batches (paper, Sec. 5 "Baselines"; design note 19): per layout and
 deadline the recipe with the lowest mean batch loss, every batch planned on the predicted call times of its training instances
 and executed on their measured times and own stored profiles."""
 from __future__ import annotations
@@ -17,11 +17,11 @@ from ..data.tables import read_exact
 from ..execution import simulate
 from ..prediction import timing
 from ..prediction.performance import TrainingProfiles, load_train
-from ..prediction.timing import training_data
-from ..prediction.timing.fit import RUN_FITS
 from ..scheduling.baselines.static import Recipe, StaticPortfolio, recipes
 from ..scheduling.problem import Batch
 from ..scheduling.sequencing import LaunchOrder
+from .timing import training_data
+from .timing.fit import RUN_FITS
 
 COLUMNS = ["layout", "budget_ms", "recipe", "batch", "loss"]
 CELL = ["layout", "budget_ms"]
@@ -108,7 +108,7 @@ class Tuning:
                      x.s_hat[rows], x.margins, self.granularity, x.zero_values[rows], B, Bp)
 
     def loss(self, batch: Batch, recipe: Recipe) -> float:
-        """The batch loss of the recipe, unclipped: planned, launched and cut like every plan."""
+        """The batch loss of the recipe: planned, launched and cut like every plan."""
         rows, x = [self.row[n] for n in batch.jobs], self.jobs
 
         def read(j: int, configuration: str, N: int) -> np.ndarray:

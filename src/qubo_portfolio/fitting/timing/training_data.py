@@ -20,7 +20,7 @@ import pandas as pd
 
 from ... import paths
 from ...data.tables import read_exact
-from .run_inputs import run_features
+from ...prediction.timing.run_inputs import run_features
 
 # To merge into paths.py (design note 17, "To merge").
 SPLITS_MAXCUT = paths.SPLITS_MAXCUT          # {train,valid,test}.txt, duplicate_graphs.csv

@@ -39,7 +39,7 @@ class JobLoss(unittest.TestCase):
 
 
 class Batch(unittest.TestCase):
-    def test_raw_max_and_clipped_worst(self):
+    def test_batch_loss_and_worst_job(self):
         self.assertEqual(loss.batch_loss([-0.01, -0.002]), -0.002)
         self.assertEqual(loss.worst_position([-0.01, -0.002]), 0)
         self.assertEqual(loss.worst_position([0.3, 0.7, 0.7]), 1)
@@ -52,7 +52,7 @@ class Batch(unittest.TestCase):
         r = loss.batch_rows(j)
         self.assertEqual((int(r.worst_position[0]), r.worst_instance[0], r.worst_family[0]), (0, "zeta", "fz"))
 
-    def test_ties_after_clipping(self):
+    def test_losses_at_or_below_zero_tie(self):
         j = job_rows([("cpu_gpu", 500, 0, [("a", "fa", -0.003), ("b", "fb", -0.001)])])
         r = loss.batch_rows(j)
         self.assertEqual(r.loss[0], -0.001)

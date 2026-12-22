@@ -5,14 +5,17 @@ import hashlib
 import json
 import tempfile
 import unittest
+from unittest import mock
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
 
 from qubo_portfolio import paths
-from qubo_portfolio.prediction.timing import calibrate, fit, store
-from qubo_portfolio.prediction.timing import training_data as td
+from qubo_portfolio.data import archives
+from qubo_portfolio.fitting.timing import calibrate, fit
+from qubo_portfolio.fitting.timing import training_data as td
+from qubo_portfolio.prediction.timing import store
 
 SB_HEAD = "key,kind,n,m,density,encoding,variant,num_samples,num_steps,repeat,timestamp,call_s,F_s,s_ms,half_split"
 
@@ -224,6 +227,16 @@ class SaveAndLoad(unittest.TestCase):
     def test_never_overwrites(self):
         with self.assertRaises(FileExistsError):
             store.save(self.folder, "tabu/CPU", self.targets, self.q, {})
+
+    def test_a_released_input_counts_as_the_fits(self):
+        man = json.loads((self.folder / "fit.json").read_text())
+        man["inputs"]["units"] = [dict(unit="u", tree_sha256="ours")]
+        (self.folder / "fit.json").write_text(json.dumps(man))
+        original = Path(self.root) / "ORIGINAL.csv"
+        archives.write_rows(original, [dict(unit="u", original="ours", released="public")])
+        for now, listed, changed in (("ours", False, []), ("public", False, ["u"]), ("public", True, []), ("damaged", True, ["u"])):
+            with mock.patch.object(store, "_tree_now", return_value=now), mock.patch.object(paths, "ORIGINAL", original if listed else original.with_name("none")):
+                self.assertEqual(store.inputs_current(self.folder), changed)
 
     def test_a_changed_description_is_reported(self):
         man = json.loads((self.folder / "fit.json").read_text())

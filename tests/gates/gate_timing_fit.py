@@ -3,7 +3,7 @@ ones, bit for bit.
 
     .venv/bin/python tests/gates/gate_timing_fit.py [--refit DIR]
 
-DIR is a folder written by `python -m qubo_portfolio.prediction.timing.fit` (rule timing_models); without it the refit runs into
+DIR is a folder written by `python -m qubo_portfolio.fitting.timing.fit` (rule timing_models); without it the refit runs into
 a temporary folder (about a minute and a half, 4 threads).
  1 rows        training, validation and test rows and the base runs' rows = the build's datasets (every measured value), and the
                boosters' input matrices = those built from the datasets' feature columns
@@ -36,8 +36,9 @@ import common  # noqa: E402
 from qubo_portfolio import paths  # noqa: E402
 from qubo_portfolio.data import datasets, portfolio  # noqa: E402
 from qubo_portfolio.prediction import timing  # noqa: E402
-from qubo_portfolio.prediction.timing import calibrate, fit, store  # noqa: E402
-from qubo_portfolio.prediction.timing import training_data as td  # noqa: E402
+from qubo_portfolio.fitting.timing import calibrate, fit  # noqa: E402
+from qubo_portfolio.fitting.timing import training_data as td  # noqa: E402
+from qubo_portfolio.prediction.timing import store  # noqa: E402
 from qubo_portfolio.prediction.timing.model import design  # noqa: E402
 
 ROW_COLUMNS = ["key", "encoding", "layout", "production", "n", "m", "nnz", "density", "num_samples", "steps", "F_ms", "s_ms"]
@@ -86,7 +87,7 @@ def main():
         tmp = tempfile.TemporaryDirectory()
         args.refit = Path(tmp.name) / "refit"
         t0 = time.perf_counter()
-        subprocess.run([sys.executable, "-m", "qubo_portfolio.prediction.timing.fit", "--out", str(args.refit)], check=True)
+        subprocess.run([sys.executable, "-m", "qubo_portfolio.fitting.timing.fit", "--out", str(args.refit)], check=True)
         print(f"refit: {time.perf_counter() - t0:.0f} s", flush=True)
     n, bad, first = Counter(), Counter(), {}
 

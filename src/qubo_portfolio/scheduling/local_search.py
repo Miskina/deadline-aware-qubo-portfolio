@@ -8,7 +8,7 @@ is val_l(S) - b_l (v_j - b_l for a job without a call).
 
 The search works on one `JobState` per job (built by `job_state`: the job's candidate calls, what is needed to value them in
 each possible profile, and its current calls S_j). The candidates' references follow a reference rule, as in water-filling:
-`all_pairs` (as run, the default) or `fitting_pairs` (as the paper). The named starts and local searches of the comparisons of
+`all_pairs` (as run, the default) or `pairs_that_fit` (as the paper). The named starts and local searches of the comparisons of
 design note 12 (WF3) are the study's, in experiments/planner_variants/variants.py.
 
 Kept for speed, inside the functions below: the RANK-th lowest of a pool plus one more call without merging (`kth_with`); for a
@@ -225,7 +225,7 @@ def job_state(
     set-up fits B', the lengths of `lengths` up to n_cap = the longest call that fits B' (at most the longest possible profile's
     end), without the calls a shorter candidate of the pair dominates. The references: per possible profile its best value of one
     call within B' over the pairs the reference rule keeps (`all_pairs`, as run: every admissible pair, those whose set-up does
-    not fit at n_cap = 0; `fitting_pairs`: only those whose planned set-up fits B'); if the rule keeps none, the value without a
+    not fit at n_cap = 0; `pairs_that_fit`: only those whose planned set-up fits B'); if the rule keeps none, the value without a
     call (as water-filling's idle job).
     """
     Bp = batch.planning_ms
@@ -487,7 +487,7 @@ class LocalSearch(Planner):
     """Algorithm 1: from the plan of `start` (default, as run: water-filling under all_pairs with each device lowered to its own
     level, before the spare time is shared, at the same B'), Repair, then exchanges with idle time, else (transfer=True)
     between two jobs, until none lowers V-hat by more than 1e-6. `reference`: the rule of the candidates' references
-    (`all_pairs`, as run, the default; `fitting_pairs`, as the paper). transfer=False is the variant without ExchangeJobs (cp_E
+    (`all_pairs`, as run, the default; `pairs_that_fit`, as the paper). transfer=False is the variant without ExchangeJobs (cp_E
     of the run), kept for the selection table. `max_moves`: the search's limit of exchanges (0: Repair only, the
     first pass of `starts`). Planned: V-hat, each job's expected regret, and counts: moves, transfers, and
     `order`, each job's calls in the order the search took them.

@@ -55,6 +55,7 @@ def task(args):
         info = planner.plan(batch, pred[model])
         plan = info.plan
         order = info.counts["order"]
+        assert isinstance(order, dict)
         for j, job in enumerate(batch.jobs):
             mine = [[c.device, c.configuration, c.N, batch.planned_ms(j, c)] for c in order[job]]
             stored = C[(model, policy, layout, B, b, job)]

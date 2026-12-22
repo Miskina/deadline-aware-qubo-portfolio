@@ -16,10 +16,13 @@ DATASETS = REPO / "datasets"
 RAW = DATA / "raw"
 PROCESSED = DATA / "processed"
 RESULTS = DATA / "results"
+OUTPUTS = REPO / "results"   # what the experiments make here: <version>/<experiment>/<split> (design note 29); not in git
 
 # The index of the data (in git).
 INDEX = REPO / "data" / "INDEX.csv"
 FILES = REPO / "data" / "FILES.csv.gz"
+EXTERNAL = REPO / "data" / "EXTERNAL.csv.gz"      # released data only: MQLib's graphs, listed and not included
+ORIGINAL = REPO / "data" / "ORIGINAL.csv"         # released data only: units that differ from the authors' (private details replaced), hashes before and after
 
 # Single files and folders.
 PORTFOLIO = PROCESSED / "portfolio.json"                              # configurations, device types, layouts
@@ -31,6 +34,7 @@ SPLITS_GENERATED = PROCESSED / "splits/generated"          # {train,valid,test}.
 REFITS = RESULTS / "refit"                                 # refitted models, one folder per fit (never the stored ones)
 PERFORMANCE_MODELS = PROCESSED / "models/performance"                 # forest, kNN, standardiser, training instances
 BOUNDS = PROCESSED / "bounds"                                         # L_Q and C_Q, one table per pool (layout.path("bounds", pool))
+EXPECTED_ENERGY = BOUNDS / "expected_energy.csv"                       # E_rand of every instance (verify/expected_energy.py)
 FEATURE_TIMES = RAW / "timings/features/hot_share_2026-11-12/medians.csv"   # each instance's feature extraction, ms (design note 19)
 TABU_RUNS = RAW / "tabu_runs"                                         # tabu's long runs, <pool>/<instance>.{npy,json}
 RUN = RESULTS / "run"                                                 # the paper's run (report_20261216)
@@ -43,6 +47,7 @@ START_TEST = EVIDENCE / "start"                                       # the run'
 BASELINES = EVIDENCE / "baselines"                                    # static portfolio and training mean (design note 15)
 MODOS = EVIDENCE / "modos"                                            # adapted Módos et al., <split>/jobs.csv.gz (design note 18)
 ORACLE = EVIDENCE / "exact_reference"                                 # the oracle over every N, test only (design note 21)
+DOUBLE_LOAD = EVIDENCE / "larger_batches"                             # twice as many jobs as devices (design note 22)
 STUDIES = RESULTS / "studies"                                         # side studies (bootstrap groupings, objectives, ...)
 LIVE_READINGS = RESULTS / "live_readings"                             # <date>/<split>: live and simulated losses of the live runs
 
@@ -58,6 +63,10 @@ PAPER_RECORDS = RAW / "reproduction/paper"                                   # t
 SIM_NUMBERS = PAPER_RECORDS / "sim_numbers.txt"                              # the simulated numbers of the text (sim_numbers.py)
 PAPER_FIGURES = PAPER_RECORDS / "figures"                                    # Figure_{08,09,11}_*.csv of the minimal data set
 LIVE_DECISION = PAPER_RECORDS / "live_decision"                              # live_decision.py's {batches,decision_time,loss}.csv
+PAPER_TABLES = PAPER_RECORDS / "tables"                                      # the paper's table files, <name>.tex (design note 26)
+ENERGY_EXAMPLES = PAPER_RECORDS / "energy_examples.csv"                      # the energy examples at full precision
+FIGURE_TRACES = RAW / "figure_traces"                                        # Figure 2's two long runs, <algorithm>/<instance>.npy
+DEVICE_CHECKS = RAW / "device_checks"                                        # another device against a second seed, <date>/points.csv.gz
 
 
 def within(data: Path, path: Path) -> Path:

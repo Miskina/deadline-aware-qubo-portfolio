@@ -16,8 +16,9 @@ import common  # noqa: E402
 
 from qubo_portfolio import paths  # noqa: E402
 from qubo_portfolio.data import datasets  # noqa: E402
-from qubo_portfolio.evaluation import export, selection  # noqa: E402
+from qubo_portfolio.evaluation import export  # noqa: E402
 from qubo_portfolio.evaluation.results import run as results_run  # noqa: E402
+from qubo_portfolio.fitting import selection  # noqa: E402
 
 PAIRS = (*results_run.REPRODUCED, ("best_single", "minmax_wf"))
 

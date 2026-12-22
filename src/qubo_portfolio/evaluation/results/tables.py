@@ -10,14 +10,14 @@ Batch rows: one per (observation, policy result). Job rows: one per job of such 
 of a result, ordered by position, spell it. `workload` = jobs / devices of the layout, computed and checked. Splits are
 `validation` / `test`, deadlines integer ms.
 
-Losses are the reported loss in % (gap.py), raw: a batch's loss is its worst job's, unclipped (clipping is a reporting rule, loss.py).
+Losses are the reported loss in % (gap.py), as they are: a batch's loss is its worst job's.
 A value that is not available is missing (NaN, <NA>), never zero. `precision` is the significant digits its source wrote the row's
 floats with; 0 = full (round trip). `source_order` is the job's place in its source file within the batch (the historical scripts
 broke ties by it)."""
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass, fields
+from dataclasses import dataclass, field, fields
 from typing import Any
 
 import numpy as np
@@ -92,6 +92,7 @@ class Manifest:
     seeds: dict[str, Any]
     notes: str = ""
     schema: str = SCHEMA
+    made: dict[str, Any] = field(default_factory=dict)   # the record of experiment.provenance: files read, code, command
 
 
 def split_name(s: str) -> str:
@@ -244,11 +245,15 @@ def pair(b: pd.DataFrame, first: tuple[str, str], second: tuple[str, str],
 def wide(b: pd.DataFrame, arms: dict[str, tuple[str, str]], value: str = "loss") -> pd.DataFrame:
     """Columns = the named arms, rows = their common observations of ONE (study, protocol, split, workload), indexed by
     (layout, deadline_ms, batch) sorted; every arm must cover exactly the same observations with the same ordered jobs."""
-    cols, keys, members = {}, None, None
+    cols, keys, members, population = {}, None, None, None
     for name, arm in arms.items():
         t = select(b, *arm)
-        if t[["study", "protocol", "split", "workload"]].drop_duplicates().shape[0] != 1:
+        populations = set(t[["study", "protocol", "split", "workload"]].itertuples(index=False, name=None))
+        if len(populations) != 1:
             raise TableError(f"arm {name}: rows of several studies, protocols, splits or workloads")
+        population = population or populations
+        if populations != population:
+            raise TableError(f"arm {name} is of {populations.pop()}, {next(iter(arms))} of {next(iter(population))}")
         _duplicates(t, OBSERVATION, f"arm {name}")
         t = t.set_index(["layout", "deadline_ms", "batch"]).sort_index()
         if keys is None:

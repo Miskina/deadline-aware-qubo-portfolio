@@ -1,11 +1,11 @@
-"""Fitting one configuration's timing model (design note 17): per target t in {F, s}, a base and a LightGBM correction fitted on
+"""Training set. Fitting one configuration's timing model (design note 17): per target t in {F, s}, a base and a LightGBM correction fitted on
 log(t measured) - base with the run's fixed settings (paper, Sec. 4.1).
 
 Bases: `given` (SA's layout model, frozen: its parameters are read from a base.json), `linear_runs` (a + b n + c nnz | a + b n +
 c n^2 by NNLS on relative error, on the synthetic base runs of the description), `linear_own` (the same, on the model's own
 training rows; refitted per out-of-fold fold).
 
-    python -m qubo_portfolio.prediction.timing.fit --out data/results/refit/timing_<date> [--threads 4] [--only CONF ...]
+    python -m qubo_portfolio.fitting.timing.fit --out data/results/refit/timing_<date> [--threads 4] [--only CONF ...]
 refits RUN_FITS into a new folder (models, manifests, out-of-fold predictions); never overwrites.
 """
 import hashlib
@@ -22,11 +22,11 @@ import pandas as pd
 from scipy.optimize import nnls
 
 from ... import paths
+from ...prediction.timing.bases import Base
+from ...prediction.timing.bases.linear import LinearBase
+from ...prediction.timing.bases.sa_layout import LayoutBase
+from ...prediction.timing.model import TARGETS, design
 from . import training_data as td
-from .bases import Base
-from .bases.linear import LinearBase
-from .bases.sa_layout import LayoutBase
-from .model import TARGETS, design
 
 LGBM: dict[str, Any] = dict(objective="huber", alpha=0.1, n_estimators=300, learning_rate=0.05, min_child_samples=5,
                             random_state=0, verbose=-1)
@@ -212,7 +212,7 @@ def record(spec: FitSpec, prepared: Mapping[str, Prepared], threads: int) -> dic
 
     import scipy
     from ...data.index import sha256
-    from .store import units
+    from ...prediction.timing.store import units
     d = td.description(spec.description)
     used = list(d["sources"][spec.measured_as])
     if any(spec.target(t).base == "linear_runs" for t in TARGETS):
@@ -246,7 +246,8 @@ def main() -> None:
     import argparse
     import time
 
-    from . import calibrate, store
+    from ...prediction.timing import store
+    from . import calibrate
     a = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     a.add_argument("--out", type=Path, required=True)
     a.add_argument("--threads", type=int, default=THREADS)

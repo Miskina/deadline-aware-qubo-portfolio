@@ -38,9 +38,8 @@ class Weighting(unittest.TestCase):
         self.assertEqual(m["variance"], 4.5 - 2.25)
         self.assertEqual(m["sd"], 1.5)
 
-    def test_clip_and_signed(self):
+    def test_signed_losses_are_kept(self):
         x = series({("A", 500): [-0.2, 0.4]})
-        self.assertEqual(wt.layout_mean(wt.clip(x)).loc[500], 0.2)
         self.assertAlmostEqual(wt.layout_mean(x).loc[500], 0.1)
 
     def test_strict_thresholds(self):

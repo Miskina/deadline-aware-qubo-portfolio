@@ -174,7 +174,7 @@ def exhaustive_one_call(b, pred, keep=lambda b, j, c: True):
 
 def random_one_call(rng, Bp=(15, 60), unfit=0.0):
     """A random batch of 1-3 jobs on 1-2 devices with decreasing curves; with probability `unfit` per job and configuration the
-    set-up is made too long for B' and the curve very low (a pair whose value must not count under fitting_pairs)."""
+    set-up is made too long for B' and the curve very low (a pair whose value must not count under pairs_that_fit)."""
     K, D = int(rng.integers(1, 4)), int(rng.integers(1, 3))
     b = fakes.batch(rng, jobs=K, devices=D, configurations=int(rng.integers(D, 4)), Bp=float(rng.uniform(*Bp)))
     curves = {}
@@ -212,7 +212,7 @@ def plan_value(b, pred, level, plan):
 
 
 REFERENCES = {"all_pairs": (waterfill.all_pairs, lambda b, j, c: True),
-              "fitting_pairs": (waterfill.fitting_pairs, lambda b, j, c: b.F_hat[j, c] * b.margins[c, 0] <= b.planning_ms + 1e-9)}
+              "pairs_that_fit": (waterfill.pairs_that_fit, lambda b, j, c: b.F_hat[j, c] * b.margins[c, 0] <= b.planning_ms + 1e-9)}
 lower, run_, written, fixed_ = waterfill.lower_each_device, waterfill.share_as_run, waterfill.share_as_written, waterfill.share_with_margins
 COMPOSITIONS = [(), (lower,), (lower, run_), (written,), (written, lower), (run_, lower),
                 (lower, written), (written, run_), (run_, written), (lower, lower), (written, written), (run_, run_),
@@ -245,15 +245,15 @@ class WaterFilling(unittest.TestCase):
             self.assertGreater(checked, 120, name)
             self.assertGreater(idle, 0, name)
 
-    def test_fitting_pairs(self):
-        """fitting_pairs never uses the value of a pair whose planned set-up exceeds B'; all_pairs does (at N = 0)."""
+    def test_pairs_that_fit(self):
+        """pairs_that_fit never uses the value of a pair whose planned set-up exceeds B'; all_pairs does (at N = 0)."""
         rng = np.random.default_rng(9)
         differs = 0
         for _ in range(200):
             b, pred = random_one_call(rng, unfit=0.3)
             fitting = [[b.setup_ms(j, c) <= b.planning_ms + 1e-9 for _, c in b.pairs()] for j in range(len(b.jobs))]
             try:
-                level = waterfill.level_search(b, pred, waterfill.fitting_pairs)
+                level = waterfill.level_search(b, pred, waterfill.pairs_that_fit)
                 as_run = waterfill.level_search(b, pred, waterfill.all_pairs)
             except RuntimeError:
                 continue
@@ -272,7 +272,7 @@ class WaterFilling(unittest.TestCase):
                     self.assertEqual(as_run.problem.reference[j], every)
                     differs += every < min(kept)
             for refine in ((), (lower,), (written,)):
-                plan = waterfill.WaterFilling(waterfill.fitting_pairs, refine).plan(b, pred).plan
+                plan = waterfill.WaterFilling(waterfill.pairs_that_fit, refine).plan(b, pred).plan
                 for j, job in enumerate(b.jobs):
                     for call in calls(plan, job):
                         self.assertTrue(fitting[j][b.pairs().index((call.device, b.index[call.configuration]))])
@@ -361,7 +361,7 @@ class WaterFilling(unittest.TestCase):
         for _ in range(150):
             b, pred = random_one_call(rng)
             try:
-                level = waterfill.level_search(b, pred, waterfill.fitting_pairs)
+                level = waterfill.level_search(b, pred, waterfill.pairs_that_fit)
             except RuntimeError:
                 continue
             shared = waterfill.share_as_written(level.plan, level, b, pred)
@@ -375,7 +375,7 @@ class WaterFilling(unittest.TestCase):
                 curve = pred.value(job, f.configuration)
                 self.assertLessEqual(curve.values(f.N)[-1], curve.values(before.N)[-1])
             self.assertTrue((loads_of(b, shared) <= b.planning_ms + 1e-6).all())
-            self.assertEqual(waterfill.WaterFilling(waterfill.fitting_pairs, (written,)).plan(b, pred).plan, shared)
+            self.assertEqual(waterfill.WaterFilling(waterfill.pairs_that_fit, (written,)).plan(b, pred).plan, shared)
             checked += 1
         self.assertGreater(checked, 80)
 
@@ -383,7 +383,7 @@ class WaterFilling(unittest.TestCase):
         b = fakes.batch(np.random.default_rng(6), jobs=2, devices=1, configurations=1, Bp=100.0)
         b.F_hat[:], b.s_hat[:], b.margins[:] = 10.0, 1.0, 1.0
         pred = fakes.FakePrediction({(job, "c0"): fakes.FakeValue(np.linspace(1.0, 0.0, 200)) for job in b.jobs})
-        level = waterfill.level_search(b, pred, waterfill.fitting_pairs)
+        level = waterfill.level_search(b, pred, waterfill.pairs_that_fit)
         shared = waterfill.share_as_written(level.plan, level, b, pred)
         self.assertEqual([c.N for job in b.jobs for c in shared[job]], [40, 40])   # each a share of 50 ms: 10 set-up + 40 x 1 ms
 
@@ -432,7 +432,7 @@ class WaterFilling(unittest.TestCase):
             b, pred = random_one_call(rng, unfit=0.15)
             b.margins[:, 0] = rng.uniform(1.0, 1.6, len(b.configurations))     # unequal set-up and per-iteration margins
             b.margins[:, 1] = rng.uniform(1.0, 1.3, len(b.configurations))
-            for name, reference in (("corrected", waterfill.all_pairs), ("refined", waterfill.fitting_pairs)):
+            for name, reference in (("corrected", waterfill.all_pairs), ("refined", waterfill.pairs_that_fit)):
                 try:
                     level = waterfill.level_search(b, pred, reference)
                 except RuntimeError:
@@ -668,29 +668,29 @@ class LocalSearch(unittest.TestCase):
         curves = {("j0", c): fakes.FakeValue(P.weights @ P.draws[c][:, :, RANK - 1]) for c in b.configurations}
         return b, fakes.FakePrediction(curves, {"j0": P}), P
 
-    def test_fitting_pairs_candidates(self):
-        """fitting_pairs never uses the value of a pair whose planned set-up exceeds B' (here it would set the reference);
+    def test_pairs_that_fit_candidates(self):
+        """pairs_that_fit never uses the value of a pair whose planned set-up exceeds B' (here it would set the reference);
         all_pairs does, at n_cap = 0; the candidates themselves are the same under both rules."""
         b, pred, P = self.fitting_case()
         n0 = longest_call(b.planning_ms, b.setup_ms(0, 0), b.iteration_ms(0, 0))
-        fit = ls.job_state(b, 0, P, waterfill.fitting_pairs)
+        fit = ls.job_state(b, 0, P, waterfill.pairs_that_fit)
         run = ls.job_state(b, 0, P)
         np.testing.assert_array_equal(fit.reference, P.best_single("c0", min(n0, P.end("c0"))))
         np.testing.assert_array_equal(run.reference, np.minimum(fit.reference, P.best_single("c1", 0)))
         self.assertTrue((run.reference < fit.reference).all())
         self.assertEqual(fit.calls, run.calls)
         self.assertTrue(all(c.configuration == "c0" for c in fit.calls))
-        a = ls.LocalSearch(reference=waterfill.fitting_pairs).plan(b, pred)
+        a = ls.LocalSearch(reference=waterfill.pairs_that_fit).plan(b, pred)
         c = ls.LocalSearch().plan(b, pred)
         self.assertEqual(a.plan, c.plan)                          # one job alone: the same calls, other regrets
         self.assertLess(a.job_values["j0"], c.job_values["j0"])
         b.F_hat[0, 0] = 80.0                                      # no pair fits: the reference is the value without a call
-        none = ls.job_state(b, 0, P, waterfill.fitting_pairs)
+        none = ls.job_state(b, 0, P, waterfill.pairs_that_fit)
         np.testing.assert_array_equal(none.reference, np.full(3, b.zero_values[0]))
         self.assertEqual(len(none.calls), 0)
 
-    def test_fitting_pairs_candidates_random(self):
-        """On random batches with unfit pairs: the fitting_pairs reference = the minimum over the fitting pairs only (written out
+    def test_pairs_that_fit_candidates_random(self):
+        """On random batches with unfit pairs: the pairs_that_fit reference = the minimum over the fitting pairs only (written out
         with the local search's old formula of the longest call); the search stays feasible."""
         rng = np.random.default_rng(15)
         differs = 0
@@ -708,11 +708,11 @@ class LocalSearch(unittest.TestCase):
                         want = np.minimum(want, v)
                 if not np.isfinite(want).all():
                     want = np.full(len(P.weights), b.zero_values[j])
-                np.testing.assert_array_equal(ls.job_state(b, j, P, waterfill.fitting_pairs).reference, want)
+                np.testing.assert_array_equal(ls.job_state(b, j, P, waterfill.pairs_that_fit).reference, want)
                 np.testing.assert_array_equal(ls.job_state(b, j, P).reference, every)
                 differs += bool((every < want).any())
             try:
-                plan = ls.LocalSearch(reference=waterfill.fitting_pairs).plan(b, pred)
+                plan = ls.LocalSearch(reference=waterfill.pairs_that_fit).plan(b, pred)
             except RuntimeError:
                 continue
             self.assertTrue(np.isfinite(plan.value))

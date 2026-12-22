@@ -83,20 +83,30 @@ def batches(b: pd.DataFrame) -> pd.DataFrame:
 
 
 def jobs(j: pd.DataFrame) -> pd.DataFrame:
-    """jobs.csv.gz rows (gap = the job's value), by batch and original position."""
-    out = _keys(j).assign(instance=j.instance.to_numpy(), loss=j.loss.to_numpy(), gap=j.value.to_numpy(), _p=j.position.to_numpy())
+    """jobs.csv.gz rows (gap = the job's value), by batch and within a batch in the source's order (the position in the batch where a
+    row has none): of two jobs with equal losses the paper's bootstrap took the first in this order."""
+    order = j.source_order.fillna(j.position).to_numpy("int64")
+    out = _keys(j).assign(instance=j.instance.to_numpy(), loss=j.loss.to_numpy(), gap=j.value.to_numpy(), _p=order)
     return out.sort_values(["split", "method", "layout", "deadline_s", "batch", "_p"], kind="stable").drop(columns="_p").reset_index(drop=True)
 
 
 def summary(b: pd.DataFrame) -> pd.DataFrame:
     """summary.csv rows: per split, method and deadline the mean of the layouts' means, the pooled median and 90th percentile of
-    the unclipped batch losses, and the number of batches."""
+    the batch losses, and the number of batches."""
     x = batches(b)
     g = x.groupby(["split", "method", "deadline_s"])
     s = pd.DataFrame({"mean": x.groupby(["split", "method", "deadline_s", "layout"]).loss.mean().groupby(["split", "method", "deadline_s"]).mean(),
                       "median": g.loss.median(), "p90": g.loss.quantile(.9), "batches": g.size()}).reset_index()
     s.insert(2, "main_table", s.method.isin(MAIN_TABLE))
     return s
+
+
+def calls(c: pd.DataFrame, split: str) -> pd.DataFrame:
+    """calls.csv.gz rows of one split (results.methods.read_calls), in the order given."""
+    out = c.drop(columns="deadline_ms")
+    out.insert(0, "split", SPLIT_TAG[split])
+    out.insert(3, "deadline_s", c.deadline_ms / 1000)
+    return out
 
 
 def text(rows: pd.DataFrame, kind: str) -> str:

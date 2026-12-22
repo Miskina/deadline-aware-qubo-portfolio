@@ -18,7 +18,7 @@ import numpy as np
 import numpy.typing as npt
 
 from . import paths
-from .data import instances, layout, profiles
+from .data import layout, profiles
 
 BELOW = 1e-6
 ALGORITHMS = layout.ALGORITHMS
@@ -49,11 +49,16 @@ def zero_value(pool: str, instance: str) -> float:
     return float(gap(np.array([0.0]), *bound(pool, instance))[0])
 
 
+@cache
+def _expected_energies(data: Path = paths.DATA) -> dict[tuple[str, str], float]:
+    with open(paths.within(data, paths.EXPECTED_ENERGY), newline="") as f:
+        return {(r["pool"], r["instance"]): float(r["energy"]) for r in csv.DictReader(f)}
+
+
 def random_value(pool: str, instance: str) -> float:
-    """g_rand: the gap of E_rand = sum_i q_i / 2 + sum_{i<j} w_ij / 4, the mean energy of a uniformly random assignment."""
-    q, _, _, w = instances.coefficients(pool, instance)
-    L_Q, C_Q = bound(pool, instance)
-    return float(gap(np.array([q.sum() / 2 + w.sum() / 4]), L_Q, C_Q)[0])
+    """g_rand: the gap of E_rand = sum_i q_i / 2 + sum_{i<j} w_ij / 4, the mean energy of a uniformly random assignment, as stored
+    (verify/expected_energy.py computes the table from the instances and checks it)."""
+    return float(gap(np.array([_expected_energies()[pool, instance]]), *bound(pool, instance))[0])
 
 
 def best_value(pool: str, instance: str, algorithms: Sequence[str] = ALGORITHMS) -> float:

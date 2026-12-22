@@ -91,7 +91,6 @@ def main():
     for split in args.split or list(common.SPLITS):
         t0 = time.perf_counter()
         run = common.Run(split)
-        run.budgets = common.protocol()["budgets_ms"]
         wf = common.read_csv(common.RUN / split / "match/wf_plans.csv.gz")
         wfp = {}
         for r in wf.itertuples():

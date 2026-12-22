@@ -4,7 +4,7 @@
 import glob
 
 TIMING_FIT_THREADS = 4   # fixed: recorded in every manifest; the run's fits are reproduced with it
-TIMING_FIT_CODE = sorted(glob.glob("src/qubo_portfolio/prediction/timing/**/*.py", recursive=True)) + ["src/qubo_portfolio/paths.py"]
+TIMING_FIT_CODE = sorted(p for d in ("prediction", "fitting") for p in glob.glob(f"src/qubo_portfolio/{d}/timing/**/*.py", recursive=True)) + ["src/qubo_portfolio/paths.py"]
 
 
 rule timing_models:   # the 22 timing models (RUN_FITS), their margins, manifests and out-of-fold predictions
@@ -20,7 +20,7 @@ rule timing_models:   # the 22 timing models (RUN_FITS), their margins, manifest
     wildcard_constraints: date=r"\d{4}-\d{2}-\d{2}"
     threads: TIMING_FIT_THREADS
     log: "workflow/logs/timing_models_{date}.log"
-    shell: "{PY} -m qubo_portfolio.prediction.timing.fit --out {output} --threads " + str(TIMING_FIT_THREADS) + " > {log} 2>&1"
+    shell: "{PY} -m qubo_portfolio.fitting.timing.fit --out {output} --threads " + str(TIMING_FIT_THREADS) + " > {log} 2>&1"
 
 
 rule timing_models_gate:   # the refit against the stored models and the run's files (tests/gates/gate_timing_fit.py)

@@ -8,6 +8,7 @@ PY = config["python"]
 include: "rules/data.smk"
 include: "rules/gates.smk"   # Part 2 gates; run with `snakemake gates`, never by default
 include: "rules/verify.smk"  # checks of the stored data (verify/); run by name, never by default
+include: "rules/paper.smk"   # the paper's experiments (design note 29): paper_quick, paper_check; run by name, never by default
 include: "rules/models.smk"  # timing refits (design note 17); run by name, never by default
 if (Path(workflow.basedir) / "../migration/rules.smk").exists():   # TEMPORARY: the migration/ folder is private (not in the public mirror)
     include: "../migration/rules.smk"

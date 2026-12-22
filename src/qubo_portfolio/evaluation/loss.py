@@ -1,9 +1,9 @@
 """From a job's value to a batch's loss (paper, Sec. 5 "The reported loss"; design note 14, §3).
 
 job loss    100 (g - g*) / (g_rand - g*) % (gap.loss), raw: a job can be slightly better than g* by rounding (negative loss)
-batch loss  the largest job loss of the batch, raw; clipping at zero is the reporting rule of the paper's statistics, applied
-            separately (statistics.weighting.clip)
-worst job   the job with the largest CLIPPED loss, the first in the given order on ties. The paper's statistics (sim_numbers.py,
+batch loss  the largest job loss of the batch, as it is
+worst job   the job with the largest job loss, the first in the given order on ties; job losses at or below zero (as good as g*, up to
+            rounding) all tie, so rounding does not choose. The paper's family intervals depend on this rule. The paper's statistics (sim_numbers.py,
             results_figures.py) took the first in the order of their export file; for the chosen policy that is the original
             position. New analyses use the original position (`order="position"`); `order="source_order"` reproduces the scripts
             for comparators whose exported rows are in another order.
@@ -28,7 +28,7 @@ def job_loss(value: npt.ArrayLike, best: npt.ArrayLike, random: npt.ArrayLike) -
 
 
 def batch_loss(job_losses: npt.ArrayLike) -> float:
-    """The batch's loss: its worst job's, unclipped; missing if any job's loss is missing."""
+    """The batch's loss: its worst job's; missing if any job's loss is missing."""
     x = np.asarray(job_losses, np.float64)
     if len(x) == 0:
         raise TableError("a batch without jobs")
@@ -36,7 +36,7 @@ def batch_loss(job_losses: npt.ArrayLike) -> float:
 
 
 def worst_position(job_losses: npt.ArrayLike) -> int:
-    """Index of the first largest clipped loss (job losses in the order that breaks ties)."""
+    """Index of the first largest job loss (in the order that breaks ties); job losses at or below zero tie."""
     x = np.asarray(job_losses, np.float64)
     if np.isnan(x).any():
         raise TableError("a job loss is missing: no worst job")
@@ -44,7 +44,7 @@ def worst_position(job_losses: npt.ArrayLike) -> int:
 
 
 def batch_rows(jobs: pd.DataFrame, order: str = "position") -> pd.DataFrame:
-    """Per result of a job table: loss (raw max), worst_position, worst_instance and worst_family (clipped, first in `order`),
+    """Per result of a job table: loss (the largest job loss), worst_position, worst_instance and worst_family (the first in `order`, job losses at or below zero tie),
     max_regret (missing if a job's regret is), calls (planned, summed), fallbacks (jobs without draws), n_jobs, jobs (by position)."""
     if order not in ("position", "source_order"):
         raise ValueError(order)

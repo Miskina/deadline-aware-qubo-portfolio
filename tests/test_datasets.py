@@ -8,7 +8,7 @@ from unittest import mock
 from pathlib import Path
 
 from qubo_portfolio import paths
-from qubo_portfolio.data import datasets, index, layout
+from qubo_portfolio.data import archives, datasets, index, layout
 
 MASTER = [
     {"name": "a", "pool": "mqlib", "n": 100, "family": "f", "split": "train"},
@@ -154,7 +154,7 @@ class TestFilesAndCheck(DatasetCase):
 
     def test_check_passes_and_marks_the_units(self):
         self.build_index()
-        missing, later = datasets.check("paper")
+        missing, later, _ = datasets.check("paper")
         self.assertEqual(missing, [])
         self.assertEqual(len(later), 2)                      # the files of a unit still to make: reported, not an error
         marks = self.read_by()
@@ -167,13 +167,23 @@ class TestFilesAndCheck(DatasetCase):
 
     def test_check_reports_a_file_that_is_not_in_the_index(self):
         self.build_index(leave_out=("raw/profiles/mqlib/tabu/a.npy",))
-        missing, _ = datasets.check("paper")
+        missing, _, _ = datasets.check("paper")
         self.assertEqual(missing, ["raw/profiles/mqlib/tabu/a.npy"])
+
+    def test_check_names_the_graphs_the_release_only_lists(self):
+        self.build_index(leave_out=("raw/profiles/mqlib/tabu/a.npy",))
+        index.write([r for r in index.read() if r["unit"] != "raw.instances"])
+        listed = self.data / "EXTERNAL.csv.gz"
+        archives.write_rows(listed, [dict(path="raw/instances/mqlib/a.zip", bytes=1, sha256="0")])
+        with mock.patch.object(paths, "EXTERNAL", listed):
+            missing, _, others = datasets.check("paper")
+        self.assertEqual(others, ["raw/instances/mqlib/a.zip"])
+        self.assertEqual(sorted(missing), ["raw/instances/generated/c.npz", "raw/profiles/mqlib/tabu/a.npy"])   # ours: still missing
 
     def test_check_of_sources(self):
         self.build_index()
         self.put("timing", sources={"SA/CPU": ["raw/timings/m1/run/trials"]})
-        self.assertEqual(datasets.check("timing"), ([], []))
+        self.assertEqual(datasets.check("timing"), ([], [], []))
         self.assertEqual(self.read_by()["raw.timings"], "dataset:timing")
         self.put("timing", sources={"SA/CPU": ["raw/timings/m1/other_run"]}, base_sources={"SA/CPU": ["raw/nowhere/grid"]})
         self.assertEqual(datasets.check("timing")[0], ["raw/timings/m1/other_run", "raw/nowhere/grid"])

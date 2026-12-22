@@ -1,6 +1,6 @@
 """The static time-shared portfolio (paper, Sec. 5 "Baselines"; design note 19): one configuration per device, fixed for a layout
 and deadline, and one of two sharing patterns. It predicts call times but no values; its recipe is chosen on training batches
-(evaluation/static_tuning.py)."""
+(fitting/static_portfolio.py)."""
 from __future__ import annotations
 
 import itertools

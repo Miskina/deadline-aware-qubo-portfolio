@@ -13,6 +13,7 @@ import fakes  # noqa: E402
 
 from qubo_portfolio.data.profiles import Profile  # noqa: E402
 from qubo_portfolio.execution import simulate  # noqa: E402
+from qubo_portfolio.fitting import single_best  # noqa: E402
 from qubo_portfolio.prediction.performance import ProfilePrediction, TrainingProfiles, WeightedMeanValue  # noqa: E402
 from qubo_portfolio.prediction.point import RunPointValues  # noqa: E402
 from qubo_portfolio.scheduling import baselines as bl  # noqa: E402
@@ -242,12 +243,12 @@ class PointValues(unittest.TestCase):
 
 class SingleBest(unittest.TestCase):
     def test_pick(self):
-        losses = {("L", 0.5, "SA"): [0.2, -0.1], ("L", 0.5, "bSB"): [0.05, 0.05], ("L", 0.5, "tabu"): [0.05, 0.05],
-                  ("L", 1.0, "SA"): [0.1, -5.0], ("L", 1.0, "dSB"): [0.06, 0.0]}
-        pick = bl.pick_single_best(losses)
+        losses = {("L", 0.5, "SA"): [0.2, 0.0], ("L", 0.5, "bSB"): [0.05, 0.05], ("L", 0.5, "tabu"): [0.05, 0.05],
+                  ("L", 1.0, "SA"): [0.1, 0.0], ("L", 1.0, "dSB"): [0.06, 0.0]}
+        pick = single_best.pick_single_best(losses)
         self.assertEqual(pick[("L", 0.5)], "bSB")      # tie with tabu: queue+bSB sorts first
-        self.assertEqual(pick[("L", 1.0)], "dSB")      # SA's -5 clipped to 0: mean 0.05 against 0.03
-        self.assertEqual(bl.method_order(["tabu", "dSB", "SA", "bSB"]), ["SA", "bSB", "dSB", "tabu"])
+        self.assertEqual(pick[("L", 1.0)], "dSB")
+        self.assertEqual(single_best.method_order(["tabu", "dSB", "SA", "bSB"]), ["SA", "bSB", "dSB", "tabu"])
 
 
 class GreedyStartRules(unittest.TestCase):

@@ -1,4 +1,4 @@
-"""The selection of predictor and planner on validation (paper, Sec. 5; design note 20, §2): per (layout, deadline) the mean reported
+"""Validation. The selection of predictor and planner on validation (paper, Sec. 5; design note 20, §2): per (layout, deadline) the mean reported
 loss over the batches, ranked among the candidates; the lowest mean rank over the cells is chosen."""
 from __future__ import annotations
 
@@ -7,7 +7,7 @@ from dataclasses import dataclass
 
 import pandas as pd
 
-from .results.tables import Policy, TableError
+from ..evaluation.results.tables import Policy, TableError
 
 CELL = ["layout", "deadline_ms"]
 
@@ -34,7 +34,7 @@ class Selection:
 
 
 def select(batches: pd.DataFrame, candidates: Sequence[str] = CANDIDATES) -> Selection:
-    """The selection on a batch table (validation) from the unclipped losses. Equal means share the average rank; equal mean ranks:
+    """The selection on a batch table (validation) from the batch losses. Equal means share the average rank; equal mean ranks:
     more cells ranked first, then the candidates' order."""
     if set(batches.split) != {"validation"}:
         raise TableError("the selection reads validation batches only")

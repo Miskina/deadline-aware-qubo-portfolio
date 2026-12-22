@@ -5,7 +5,7 @@ The level search (`level_search`, Algorithm 2 lines 1-6): one call per job, the 
 every job can reach, found by bisection over the levels at which a need changes (SortedLevels, Needs, Place); while no level is
 feasible, a job is left without a call and the search repeats (App. A). It returns a `WaterLevel`: the plan at the common level
 z_lo and what the search fixed. The reference rule is its argument, since it changes the problem: `all_pairs` (as run, the
-default: a pair whose planned set-up does not fit B' counts at N = 0) or `fitting_pairs` (as the paper: only the pairs whose
+default: a pair whose planned set-up does not fit B' counts at N = 0) or `pairs_that_fit` (as the paper: only the pairs whose
 planned set-up fits B').
 
 Refinements take a plan and return a plan, the level search's result passed alongside read-only; `WaterFilling(refine=...)`
@@ -41,7 +41,7 @@ def all_pairs(batch: Batch, j: int, c: int) -> bool:
     return True
 
 
-def fitting_pairs(batch: Batch, j: int, c: int) -> bool:
+def pairs_that_fit(batch: Batch, j: int, c: int) -> bool:
     """As the paper: only a pair whose planned set-up fits B' (up to LOAD_TOL, the rule of the idle jobs) takes part."""
     return bool(batch.setup_ms(j, c) <= batch.planning_ms + LOAD_TOL)
 
@@ -347,7 +347,7 @@ def share_as_written(plan: Plan, level: WaterLevel, batch: Batch, prediction: Pr
     """ShareSpareTime as the paper writes it (Sec. 4.4): each device's spare time B' - load is shared evenly among its jobs that
     have a call; each keeps its pair and runs the N with the best predicted value whose planned time (with margins) fits its share
     (never fewer iterations than it had), at most the value's end, ties to the larger N. A job without a call stays without one.
-    Meant with `level_search(reference=fitting_pairs)` (`refine=(share_as_written,)`). Loads within B' stay within B'."""
+    Meant with `level_search(reference=pairs_that_fit)` (`refine=(share_as_written,)`). Loads within B' stay within B'."""
     Bp, D = batch.planning_ms, len(batch.devices)
     load, count = np.zeros(D), np.zeros(D)
     for j, job in enumerate(batch.jobs):
@@ -370,7 +370,7 @@ def share_as_written(plan: Plan, level: WaterLevel, batch: Batch, prediction: Pr
 class WaterFilling(Planner):
     """Algorithm 2: the level search under `reference`, then the refinements `refine` in order. The default
     (all_pairs; lower_each_device, share_as_run) is the deployed water-filling and reproduces the paper's results;
-    `share_as_written` is meant with `reference=fitting_pairs`. `pairs`: a rule that fixes each job's pair first
+    `share_as_written` is meant with `reference=pairs_that_fit`. `pairs`: a rule that fixes each job's pair first
     (`baselines/pairs_first.py`; default: the search chooses them). Planned: the plan, the water level z_lo, each job's predicted
     regret under the plan returned."""
     name = "water_filling"
