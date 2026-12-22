@@ -1,11 +1,11 @@
 # qubo-portfolio
 
-Code for *Deadline-Constrained Scheduling of Algorithm Portfolios under Performance Uncertainty* (M. Kovač, K. Poje, L. Hobor, M. Brčić; under review).
-A batch of QUBO problems arrives with a common deadline. The method decides which algorithm runs on which device, for how many iterations and how many times.
+Code for _Deadline-Constrained Scheduling of Algorithm Portfolios under Performance Uncertainty_ (M. Kovač, K. Poje, L. Hobor, M. Brčić; under review).
+Scheduling a batch of QUBO problems on a set of hardware devices within a time budget.
 
 ## Reproduce the results
 
-You need Python 3.12, [uv](https://docs.astral.sh/uv/), CMake and a C++20 compiler. No GPU or FPGA: measured times and performance are part of the data.
+You need Python 3.12, [uv](https://docs.astral.sh/uv/), CMake and a C++20 compiler.
 
 **1. Install**
 
@@ -21,35 +21,40 @@ uv sync
 .venv/bin/python scripts/download_data.py --parts results processed measurements profiles_mqlib profiles_generated
 ```
 
-**3. Run the experiment and compare it with the paper** (10-20 minutes)
+**3. Reproduce the results**
 
 ```
-.venv/bin/snakemake -s workflow/Snakefile --cores 4 paper_check
+.venv/bin/python scripts/reproduce.py                 # what can be reproduced, and how long it takes
+.venv/bin/python scripts/reproduce.py conclusions     # one of them
+.venv/bin/python scripts/reproduce.py from-stored     # the first group below, about 15 minutes
+.venv/bin/python scripts/reproduce.py recomputed      # the second group, 2-3 hours
+.venv/bin/python scripts/reproduce.py everything      # both
 ```
 
-This plans and simulates every batch again with the stored models, and stops with an error if any plan or result differs from the paper's.
+Each prints its result and ends with `the same as the paper` or `NOT the same as the paper`.
 
-**4. Check everything else against the paper** (1-2 hours)
+**`from-stored`: do the paper's tables, figures, numbers and conclusions follow from its stored results?** Nothing is planned again.
 
-```
-GATE_WORKERS=4 .venv/bin/snakemake -s workflow/Snakefile --cores 1 gates
-```
-
-## Where the results are
-
-| Look at | For |
+| Name | What |
 |---|---|
-| `results/paper_quick/objectives/report/conclusion.txt` | does the conclusion hold: a table per deadline, then the numbers |
-| `results/paper_quick/objectives/report/table.csv` | the paper's table on planning objectives and the number of calls |
-| `results/paper_quick/objectives/report/summary.txt` | all variants, deadlines and layouts |
-| `results/paper_quick/objectives/validation/` | the loss of every batch and every job |
-| `results/stored/objectives/` | the same files from the paper's own results |
-| `workflow/logs/check_objectives.txt` | the comparison of the two |
-| `workflow/logs/gate_main_table.txt`, `gate_live.txt`, `gate_paper_tables.txt`, ... | step 4: one file per part, ending in PASS |
-| `workflow/logs/gate_conclusions.txt` | step 4: all of the paper's conclusions, tested |
+| `conclusions` | the paper's conclusions, each tested |
+| `main-table` | the main comparison of six methods |
+| `tables`, `figures`, `numbers` | the result tables, the data of Figures 1, 2, 10 and 11, the numbers in the text |
+| `selection` | the choice of predictor and planner on validation |
+| `live-table` | the table of live against simulated losses, from the energies and times recorded during the live runs. It starts no live run: that needs our hardware |
 
-So far one experiment runs from start to end this way, the study of planning objectives and several calls. The others (main comparison, twice as many jobs, best
-possible plan, live runs) are checked in step 4 and will get the same form.
+**`recomputed`: does planning and simulating every batch again give those stored results?** The predictions come from the stored models; nothing is trained.
+
+| Name | What |
+|---|---|
+| `parts` | predicted times and profiles, execution, losses |
+| `planners` | water-filling, the local search and the baselines |
+| `several-calls` | one call or several per job, and what the planner minimises |
+| `larger-batches` | twice as many jobs as devices |
+| `best-possible` | the best plan possible with perfect knowledge |
+
+What was printed is kept in `workflow/logs/`; `several-calls` also writes its tables and the loss
+of every batch and job to `results/paper_quick/objectives/`. Behind the script is a Snakemake workflow (`workflow/`), which recomputes only what is out of date.
 
 ## Good to know
 
@@ -61,22 +66,22 @@ possible plan, live runs) are checked in step 4 and will get the same form.
 
 ## What is in this repository so far
 
-It is a clean reimplementation of the code behind the paper. *Reproduced* means equal to the paper's stored results on every batch it covers.
+It is a clean reimplementation of the code behind the paper. _Reproduced_ means equal to the paper's stored results on every batch it covers.
 
-| part | state |
-|---|---|
-| data layer: index of the measured data, data set descriptions, profile reader, bounds and the reported loss | reproduced |
-| prediction: call times and margins, neighbour weights (forest, kNN), predicted profiles, training mean | reproduced from the stored models; the timing models also refit exactly |
-| scheduling: water-filling, the local search and its starts, launch order | reproduced |
-| simulation of a schedule on stored profiles and measured call times | reproduced |
-| baselines: one-call rules, pairs first, single-algorithm queues, static portfolio | reproduced |
-| evaluation: main table, all 29 methods, model selection, exact reference, bootstrap statistics | reproduced |
-| live runs: scored from the stored energies, and replayed in simulation | reproduced |
-| batches with twice as many jobs as devices | reproduced |
-| other planning objectives | reproduced (the paper's variant) |
-| the paper's tables, the data of its figures, 117 numbers of its text | reproduced from the stored results |
-| measurement: profile builder | written; the FPGA and saving profiles are open |
-| refit of the performance models; call timing, feature extraction and live execution on the devices | open |
+| part                                                                                                        | state                                                                   |
+| ----------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| data layer: index of the measured data, data set descriptions, profile reader, bounds and the reported loss | reproduced                                                              |
+| prediction: call times and margins, neighbour weights (forest, kNN), predicted profiles, training mean      | reproduced from the stored models; the timing models also refit exactly |
+| scheduling: water-filling, the local search and its starts, launch order                                    | reproduced                                                              |
+| simulation of a schedule on stored profiles and measured call times                                         | reproduced                                                              |
+| baselines: one-call rules, pairs first, single-algorithm queues, static portfolio                           | reproduced                                                              |
+| evaluation: main table, all 29 methods, model selection, exact reference, bootstrap statistics              | reproduced                                                              |
+| live runs: scored from the stored energies, and replayed in simulation                                      | reproduced                                                              |
+| batches with twice as many jobs as devices                                                                  | reproduced                                                              |
+| other planning objectives                                                                                   | reproduced (the paper's variant)                                        |
+| the paper's tables, the data of its figures, 117 numbers of its text                                        | reproduced from the stored results                                      |
+| measurement: profile builder                                                                                | written; the FPGA and saving profiles are open                          |
+| refit of the performance models; call timing, feature extraction and live execution on the devices          | open                                                                    |
 
 ## Layout
 
@@ -99,7 +104,7 @@ tests/           unit tests on constructed inputs; tests/gates/ compare with the
 external/        qubo-solvers (simulated annealing, tabu search) and an MQLib fork (graph metrics), as submodules
 ```
 
-To run the unit tests, which need no data: `.venv/bin/python -m unittest discover -s tests`. The solvers on a GPU need `uv sync --extra cuda` (PyTorch, CUDA 12.8).
+Unit tests, after step 2: `.venv/bin/python -m unittest discover -s tests`. The solvers on a GPU need `uv sync --extra cuda` (PyTorch, CUDA 12.8).
 
 ## Licence
 

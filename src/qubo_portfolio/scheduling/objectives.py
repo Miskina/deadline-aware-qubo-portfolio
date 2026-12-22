@@ -1,4 +1,4 @@
-"""Planning on averages and planning one call per job (paper, App. C "Planning objective and number of calls"; design note 24): what
+"""Planning on averages and planning one call per job (paper, App. C "Planning objective and number of calls"): what
 the local search needs to minimise the largest of the jobs' expected regrets instead of the expected largest regret.
 
   MaxExpected      the objective max_j E[Z_j]
@@ -53,7 +53,7 @@ class MaxExpected(Objective):
 class OneCallState(JobState):
     """A job that has a call only exchanges it; without one it may still get its first. The moves that would add a call stay in the
     table at an infinite regret, so no step takes them. Taking them out instead changes the size of the matrix products, hence the last
-    bits of the other moves' values, and with them which of two equal moves is taken (6 of the study's 5,325 batches, design note 24)."""
+    bits of the other moves' values, and with them which of two equal moves is taken (6 of the study's 5,325 batches)."""
 
     @classmethod
     def of(cls, x: JobState) -> OneCallState:

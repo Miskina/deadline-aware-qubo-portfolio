@@ -1,4 +1,4 @@
-"""Gate of the data behind the paper's figures (design note 26), exact, line by line as text.
+"""Gate of the data behind the paper's figures, exact, line by line as text.
 
     .venv/bin/python tests/gates/gate_paper_figures.py [--draw FOLDER]
 

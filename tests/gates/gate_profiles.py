@@ -1,4 +1,4 @@
-"""Device gate of the profile builder (design note 8, "Verification"): rebuild stored profiles at seed 0 with the real samplers
+"""Device gate of the profile builder: rebuild stored profiles at seed 0 with the real samplers
 and the paper's passes, and compare with the stored ones: the grid, the measurement order of every pass, and every row both hold,
 bit for bit (row 0 included).
 
@@ -10,7 +10,7 @@ chosen so that every pass runs on the device: the 29 Nov jump (g000391 SA and dS
 Whether a call fits 5 s is read from the stored record of the 14 Dec calls, as in verify/profile_grids.py (no live timing).
 Known exception: an SB row 0 (the all-ones assignment, one float32 GPU evaluation of an energy near -offset) can differ from the
 stored one by a float32 rounding step where the stored value came from another GPU (e.g. g001772, n 48: 8 here, 4 stored, at
-an offset of 4.9e7); docs/DATA.md "Summation order matters for the SB start row".
+an offset of 4.9e7); the order in which a GPU adds float32 terms can differ between runs.
 Needs the GPU and an idle machine (about 2 min). Exits 1 on any difference.
 """
 import argparse

@@ -1,4 +1,4 @@
-"""Gate of the training mean's predictions (design note 15, §2): the run's best_single plans reproduced exactly.
+"""Gate of the training mean's predictions: the run's best_single plans reproduced exactly.
 
     .venv/bin/python tests/gates/gate_training_mean.py [--split validation|test] [--limit K] [--part wf|copies]
 

@@ -6,7 +6,7 @@ Three sources, each labelled with its path, sha256 (checked against data/FILES.c
                  computed here (loss.job_loss) from the references given (g*, g_rand of gap.py). Default: the six methods the
                  port reproduces, forest / kNN x water-filling, local search, local search without transfers.
 - read_exported  the exported numbers (data/results/numbers: batches %.8g, jobs %.10g, instances %.10g), all 29 methods; job
-                 losses and references as exported, never recomputed from the rounded references (DEPARTURES G2).
+                 losses and references as exported, never recomputed from the rounded references.
 - read_live      a live study's readings (data/results/live_readings/<date>/<split>/batches.csv), by protocol: the 17 Dec on-clock
                  study or the 16 Dec preplanned one; the file must be the one recorded for that protocol.
 

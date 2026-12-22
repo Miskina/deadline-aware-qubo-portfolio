@@ -82,7 +82,7 @@ def predictions(run, models=tuple(WEIGHTING), uniform_weights=False, workers=WOR
     training profiles (their slope changes computed here, before any worker forks). `best_single` is the run's training mean
     (`performance.training_mean.training_mean`: water-filling's values and the local search's one possible profile); with uniform_weights
     the uniform weighting through `performance.predict` (TrainingMean), the run's point values of the one-call baselines
-    (`arrival_predict`), which is not water-filling's training mean (docs/DEPARTURES.md G4)."""
+    (`arrival_predict`), which is not water-filling's training mean."""
     train = performance.load_train()
     training = performance.TrainingProfiles.load(train, workers=workers)
     for s in sorted(set(run.profile_set.values())):

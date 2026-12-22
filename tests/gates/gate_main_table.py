@@ -1,4 +1,4 @@
-"""Gate of the main table and the 29-method export (design note 23), both splits, exact.
+"""Gate of the main table and the 29-method export, both splits, exact.
 
     .venv/bin/python tests/gates/gate_main_table.py
 
@@ -95,6 +95,8 @@ def main():
         ours = [x.rstrip() for x in main_table.text(W).splitlines()]
         got = [x.rstrip() for x in printed[start:start + len(ours)]]
         check(f"{split}: main table, printed lines", sum(x == y for x, y in zip(ours, got)), len(ours))
+        if split == "test":
+            print("\n" + main_table.text(W) + "\n")
         for x, y in zip(ours, got):
             if x != y:
                 print(f"    ours   {x}\n    stored {y}")
@@ -109,15 +111,20 @@ def main():
     stated = file_counts()
     m, absent = {n: stated.get(n, d[n][1]) for n in inst.instance}, {n for n in inst.instance if d[n][0] is None}
     print(f"  note: m counts couplings of weight zero in {sum(m[n] != d[n][1] for n in m if n not in absent)} Max-Cut instances")
+    uncounted = {n for n in absent if m[n] is None}
     if absent:
-        print(f"  NOT CHECKED: the number of variables of {len(absent)} instances whose files are not here (scripts/download_mqlib.py)")
+        print(f"  NOT CHECKED: the number of variables of {len(absent)} instances whose files are not here (Max-Cut: scripts/download_mqlib.py; "
+              f"generated: the part instances_generated of the data), and the number of couplings of {len(uncounted)} of them")
+    unread = {"n": absent, "m": uncounted}
     fam = j.drop_duplicates("instance").set_index("instance").family
     for what, ours, stored in (("n", [str(d[n][0]) for n in inst.instance], inst.n), ("m", [str(m[n]) for n in inst.instance], inst.m),
                                ("best_found_by", [d[n][2] for n in inst.instance], inst.best_found_by),
                                ("family", [fam[n] for n in inst.instance], inst.family),
                                ("gap_best", [f"{R[n][0]:.10g}" for n in inst.instance], inst.gap_best),
                                ("gap_random", [f"{R[n][1]:.10g}" for n in inst.instance], inst.gap_random)):
-        looked = [(n, x, y) for n, x, y in zip(inst.instance, ours, stored) if what != "n" or n not in absent]
+        looked = [(n, x, y) for n, x, y in zip(inst.instance, ours, stored) if n not in unread.get(what, ())]
+        if not looked and unread.get(what):
+            continue   # none of the files is here: said above
         bad = [(n, x, y) for n, x, y in looked if x != y]
         check(f"export, instances.csv: {what}", len(looked) - len(bad), len(looked))
         if bad:

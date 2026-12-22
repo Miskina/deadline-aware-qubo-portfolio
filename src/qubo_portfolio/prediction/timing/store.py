@@ -2,10 +2,10 @@
     F.txt, s.txt    the LightGBM corrections, in LightGBM's own text format
     base.json       the configuration's name; per target the base (kind and parameters) and the booster's input columns
     margins.json    log_error: the out-of-fold q90 log errors per target, the margins' input
-    fit.json        the manifest (design note 17): inputs with their hashes, settings, the hashes of the four files above
-written once from the run's builds by migration/convert_models.py, or by fitting.timing.fit (`save`). The 22 converted models' manifests
+    fit.json        the manifest: inputs with their hashes, settings, the hashes of the four files above
+converted once from the run's builds, or by fitting.timing.fit (`save`). The 22 converted models' manifests
 (kind "converted") are kept outside their unit, under CONVERTED_MANIFESTS/<algorithm>/<device>/fit.json
-(written once by migration/timing_manifests.py).
+(written once, at the conversion).
 
     python -m qubo_portfolio.prediction.timing.store check [ROOT]  integrity and inputs_current of every model under ROOT
 """

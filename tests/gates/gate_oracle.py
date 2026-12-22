@@ -1,4 +1,4 @@
-"""Gate: the oracle over every N (evaluation/oracle.py) against the paper's stored one (design note 21). Test split only: the
+"""Gate: the oracle over every N (evaluation/oracle.py) against the paper's stored one. Test split only: the
 study was never run on validation.
 
     GATE_WORKERS=2 .venv/bin/python tests/gates/gate_oracle.py [--limit K] [--out DIR] [--stored-only]

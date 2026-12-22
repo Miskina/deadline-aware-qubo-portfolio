@@ -2,7 +2,7 @@
 
     .venv/bin/python tests/gates/gate_b_waterfill.py [--split validation|test] [--limit K]
 
-Predictions: prediction.performance (Part 3) from the converted models; timing, margins and B' from prediction.timing.
+Predictions: prediction.performance from the converted models; timing, margins and B' from prediction.timing.
 For et_q_plain and knn_euclid, every (layout, deadline, batch) of the split:
   before sharing   the level search (all_pairs) and lower_each_device, i.e. WaterFilling(refine=(lower_each_device,)), at the B' of
                    minmax_wf and at the B' of each copies policy (the local search's start), against match/wf_plans.csv.gz

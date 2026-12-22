@@ -1,4 +1,4 @@
-"""Profiles: the runs of one algorithm on one instance at every measured iteration count (docs/DATA.md, "Profiles").
+"""Profiles: the runs of one algorithm on one instance at every measured iteration count.
 
 A profile file is a float64 matrix, one row per count of the metadata file's `grid` (which starts at 0: row 0 holds the start states),
 one column per run in the order the runs were made. `load` returns it with every row sorted; `at` reads it at any N:
@@ -9,7 +9,7 @@ one column per run in the order the runs were made. `load` returns it with every
     beyond the last count      the last row
 
 Reading in this way commutes with keeping only the lowest k runs of every row and with any increasing map of the values (the gap),
-up to the order of the floating-point operations (docs/PAPER_VS_CODE.md, "Two readers").
+up to the order of the floating-point operations.
 """
 import json
 from collections.abc import Callable

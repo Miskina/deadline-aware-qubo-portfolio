@@ -2,7 +2,7 @@
 
     .venv/bin/python tests/gates/gate_c_local_search.py [--split validation|test] [--limit K] [--policy cp_Et|cp_E]
 
-Predictions: prediction.performance (Part 3) from the converted models; timing, margins and B' from prediction.timing.
+Predictions: prediction.performance from the converted models; timing, margins and B' from prediction.timing.
 For et_q_plain and knn_euclid, every (layout, deadline, batch) of the split, LocalSearch(transfer=True) for cp_Et and
 LocalSearch(transfer=False) for cp_E (while the run's files hold it), both from the default start
 WaterFilling(refine=(lower_each_device,)), at the policy's B', against:

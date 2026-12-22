@@ -1,8 +1,7 @@
 """The portfolio of the paper's run: its configurations (an algorithm on a device type), the device types each layout has, and
 the call granularity of a device type.
 
-The order of the configurations is the run's (the performance build's `configurations`): planners break some ties by it
-(docs/PAPER_VS_CODE.md). Each configuration reads the profiles of one profile set (`sa`, `tabu`, `bsb`, `dsb`, `dsb_fpga`);
+The order of the configurations is the run's (the performance build's `configurations`): planners break some ties by it. Each configuration reads the profiles of one profile set (`sa`, `tabu`, `bsb`, `dsb`, `dsb_fpga`);
 configurations of one algorithm on different devices share them (paper, Assumption "device").
 """
 import json

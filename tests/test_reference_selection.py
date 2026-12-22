@@ -1,4 +1,4 @@
-"""The reachable-best reference and the selection (design note 20) on constructed cases."""
+"""The reachable-best reference and the selection on constructed cases."""
 import unittest
 
 import numpy as np

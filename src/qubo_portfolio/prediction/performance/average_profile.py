@@ -1,4 +1,4 @@
-"""One possible profile per job, the average of its neighbours' (paper, App. C "Planning objective and number of calls"; design note 24):
+"""One possible profile per job, the average of its neighbours' (paper, App. C "Planning objective and number of calls"):
 planning without the uncertainty about which neighbour a job behaves like.
 
 The i-th lowest draw of a call is the weighted mean of the neighbours' i-th lowest; the best single call is the smallest weighted

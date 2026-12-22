@@ -1,4 +1,4 @@
-"""What the three gates of the paper's tables, figures and numbers share (design note 26): the instances' references, the simulated
+"""What the three gates of the paper's tables, figures and numbers share: the instances' references, the simulated
 losses (evaluation.paper.inputs) and a tally that keeps every difference."""
 import common
 

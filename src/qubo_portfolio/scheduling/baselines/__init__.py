@@ -1,9 +1,9 @@
-"""The baselines of the paper's run (Sec. 5 "Baselines"; design notes 16, 18, 19), executed like every plan (LaunchOrder, then
+"""The baselines of the paper's run (Sec. 5 "Baselines"), executed like every plan (LaunchOrder, then
 simulate.run).
 
 One call per job, planned on the point values at B' (the predicted value of the longest call that fits):
 
-    steps.py        planned_n, the own-length cap (DEPARTURES F1), PointPrediction and point_values
+    steps.py        planned_n, the own-length cap, PointPrediction and point_values
     greedy.py       HardwareAwareGreedy (greedy), GreedyStart (the local search's start from it)
     job_by_job.py   JobByJob (job by job, more couplings first; or the hash order)
     queues.py       AlgorithmQueue (one algorithm, queued over the devices that run it)

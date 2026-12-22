@@ -1,4 +1,4 @@
-"""The paper's conclusions, each as statements that hold or not and comparisons that pass their test or not (design note 28)."""
+"""The paper's conclusions, each as statements that hold or not and comparisons that pass their test or not."""
 from __future__ import annotations
 
 from collections.abc import Mapping
@@ -15,7 +15,7 @@ from .tests import above_zero, above_zero_together, at_least, blocks, by_batches
 FROM_1S = DEADLINES[1:]
 THRESHOLDS = (.01, .1, .3, 1.)   # a change of batch loss counts from here, percentage points; the paper's is 0.1
 KEPT_WITH = .9       # confidence
-MARGIN = .05         # percentage points of batch loss (author, 22 Dec)
+MARGIN = .05         # percentage points of batch loss
 JOBS_IN_BLOCK = 24
 ONE_OR_SEVERAL = {"expected maximum regret": ("2 E[max] one", "1 E[max] several"),
                   "maximum expected regret": ("5 A one", "4 A several"),

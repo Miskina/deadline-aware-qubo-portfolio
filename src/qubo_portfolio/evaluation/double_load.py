@@ -1,4 +1,4 @@
-"""Twice as many jobs as devices (paper, Sec. 6 "Decision overhead and batch size", App. C; design note 22): the main table's six
+"""Twice as many jobs as devices (paper, Sec. 6 "Decision overhead and batch size", App. C): the main table's six
 methods on batches of 2D jobs, with the decision times measured at that size.
 
 The planners are the main table's, with their defaults; only the batches, the decision times and the static portfolio's recipes

@@ -1,4 +1,4 @@
-"""Gate of the static time-shared portfolio and its tuning on training batches (design note 19), exact against the stored run.
+"""Gate of the static time-shared portfolio and its tuning on training batches, exact against the stored run.
 
     GATE_WORKERS=4 .venv/bin/python tests/gates/gate_static.py [--split validation|test] [--no-tuning] [--limit K]
 

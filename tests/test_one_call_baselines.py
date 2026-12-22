@@ -1,4 +1,4 @@
-"""The one-call baselines (design note 16) on constructed inputs: each rule against the run's rule written out independently,
+"""The one-call baselines on constructed inputs: each rule against the run's rule written out independently,
 the own-length cap, the point values at B' against q-hat, the single best solver's pick, and the greedy start's cut-back."""
 import hashlib
 import itertools

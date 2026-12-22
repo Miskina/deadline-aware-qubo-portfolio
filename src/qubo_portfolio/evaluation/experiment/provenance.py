@@ -1,4 +1,4 @@
-"""What a result was made from: every file read, the code, and how it was run (design note 29, "Tracing").
+"""What a result was made from: every file read, the code, and how it was run.
 
     python -m qubo_portfolio.evaluation.experiment.provenance results/paper_full/objectives/validation
 

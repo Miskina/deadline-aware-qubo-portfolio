@@ -40,5 +40,5 @@ The MQLib Max-Cut graphs (Dunning, Gupta and Silberholz). `scripts/download_mqli
 `EXTERNAL.csv.gz`. Reproducing the paper's results does not need them.
 
 ## Changed for the release
-Names of computers, cluster nodes and users, folder names of home directories, a private network address and e-mail addresses were replaced in text files. No
+Names of computers, cluster nodes and users, folder names of home directories, a private network address and e-mail addresses were replaced in text files, and so were the names of the original project's folders and notes (`project`, `paper`, `the lab notes`). No
 measured value was changed.

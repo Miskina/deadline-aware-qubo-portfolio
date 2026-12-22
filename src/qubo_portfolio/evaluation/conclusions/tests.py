@@ -1,4 +1,4 @@
-"""The two tests of design note 28, on paired differences of batch losses (percentage points, positive: ours is better) indexed by
+"""The two tests behind the conclusions, on paired differences of batch losses (percentage points, positive: ours is better) indexed by
 (layout, deadline_ms, batch): is the mean above zero, and does it lie within a margin around zero."""
 from __future__ import annotations
 

@@ -1,5 +1,5 @@
 """The original scripts' bootstrap draw orders, to reproduce their printed intervals to the last digit: reproduction only, never
-a decision (design note 14, §8). Conclusions use bootstrap.py with several seeds and more draws.
+a decision. Conclusions use bootstrap.py with several seeds and more draws.
 
     cluster_interval      sim_numbers.cluster_interval (FAM, INST): a fresh default_rng(0) per call, 2,000 multinomial draws,
                           clusters enumerated by first appearance in the rows' order (the observations sorted by layout, batch)

@@ -1,8 +1,8 @@
 """Shared reading of the paper's stored run for the gates (data/results/run, report_20261216): batches, the stored files, and the
 truth (stored profiles and measured timing) the simulation reads. Gate code: it reads the run's own files directly.
 
-The planners' inputs are made by this repository's prediction (Part 3): predicted timing (prediction.timing.run_predict), margins
-(prediction.timing.load_margins), B' (prediction.decision_time), and the predictions of the forest and the kNN (prediction.performance); gates 1-5 of Part 3 show them
+The planners' inputs are made by this repository's prediction: predicted timing (prediction.timing.run_predict), margins
+(prediction.timing.load_margins), B' (prediction.decision_time), and the predictions of the forest and the kNN (prediction.performance); gate_timing and gate_weights show them
 equal to the run's."""
 import csv
 import gzip

@@ -399,7 +399,7 @@ class WaterFilling(unittest.TestCase):
         self.assertEqual(waterfill.WaterFilling(refine=(written,)).plan(b, pred).plan["j0"], (Call(0, "c0", 66),))
 
     def test_with_margins_regression_by_hand(self):
-        """Design note 12, WF4: B' 100 ms, set-up 10, 1 ms per iteration, margins 1.3: as run 90 iterations (130 planned ms),
+        """B' 100 ms, set-up 10, 1 ms per iteration, margins 1.3: as run 90 iterations (130 planned ms),
         corrected 66 (98.8)."""
         b = fakes.batch(np.random.default_rng(6), jobs=1, devices=1, configurations=1, Bp=100.0)
         b.F_hat[:], b.s_hat[:], b.margins[:] = 10.0, 1.0, 1.3

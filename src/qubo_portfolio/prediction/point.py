@@ -1,4 +1,4 @@
-"""The point predictions at B' that the one-call baselines compare (design note 16), with the run's arithmetic
+"""The point predictions at B' that the one-call baselines compare, with the run's arithmetic
 (`pipeline.arrival_predict` -> `quantile_neighbourhood.predict`, files predictions/arrival/<model>.csv.gz): per job and
 configuration, the value of one call of N = floor(max((B' - F-hat (1 + delta_F)) / (s-hat (1 + delta_s)), 0)) iterations,
 sum_x W[job, x] v_x(N) over the training profiles x of nonzero weight (all of them, not the top 15), v_x(N) the 11th-lowest energy

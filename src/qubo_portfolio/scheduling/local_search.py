@@ -8,8 +8,8 @@ is val_l(S) - b_l (v_j - b_l for a job without a call).
 
 The search works on one `JobState` per job (built by `job_state`: the job's candidate calls, what is needed to value them in
 each possible profile, and its current calls S_j). The candidates' references follow a reference rule, as in water-filling:
-`all_pairs` (as run, the default) or `pairs_that_fit` (as the paper). The named starts and local searches of the comparisons of
-design note 12 (WF3) are the study's, in experiments/planner_variants/variants.py.
+`all_pairs` (as run, the default) or `pairs_that_fit` (as the paper). The named starts and local searches that are
+compared with it are in experiments/planner_variants/variants.py.
 
 Kept for speed, inside the functions below: the RANK-th lowest of a pool plus one more call without merging (`kth_with`); for a
 job, the expected maximum of the other jobs' regrets as one piecewise-linear curve (`ExpectedMax.others`), so that all of the
@@ -180,7 +180,7 @@ class Objective(Protocol):
     """The search's objective, split so that one job's moves are valued against the other jobs' fixed part.
 
     An objective must be non-decreasing in every job's per-profile regret, and read a call only through its RANK lowest draws;
-    the candidates' dominance pruning relies on it; see docs/notes/candidate_dominance.md."""
+    the candidates' dominance pruning relies on it."""
 
     def others(self, atoms: list[Atom]) -> OthersCurve: ...
 
@@ -245,7 +245,7 @@ def job_state(
             continue
         Ns = lengths(n_cap)
         T = profiles.lowest(conf, Ns)
-        # dominance pruning: safe only for objectives meeting the condition of `Objective` (docs/notes/candidate_dominance.md)
+        # dominance pruning: safe only for objectives meeting the condition of `Objective`
         dominates = np.all(
             T[:, :, None, :] <= T[:, None, :, :] + DOMINANCE_TOL, axis=(0, 3)
         ).tolist()

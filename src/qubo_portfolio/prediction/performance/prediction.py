@@ -1,4 +1,4 @@
-"""What the planners read (design note 4; paper, Sec. 4.2): a predicted profile at any N is the weighted average of the training
+"""What the planners read (paper, Sec. 4.2): a predicted profile at any N is the weighted average of the training
 profiles read at N. The planners take two views of it (`ProfilePrediction`):
   predicted values        (water-filling) q-hat per job and configuration: the weighted mean of the training profiles'
                           11th-lowest gap, with every neighbour of nonzero weight; exact at the union of the neighbours' knots,
@@ -7,7 +7,7 @@ profiles read at N. The planners take two views of it (`ProfilePrediction`):
   possible profiles       (local search) the neighbours themselves, top 15 of the forest (all 7 of the kNN), weights renormalised;
                           each neighbour's 11 lowest gaps at any N, read gap first (the gap of the sorted runs, then at N), and
                           its best single call up to n (`NeighbourProfiles`).
-The two orders of reading differ in the last bits; both are what the run used (docs/PAPER_VS_CODE.md R1).
+The two orders of reading differ in the last bits; both are what the run used.
 """
 from collections.abc import Mapping, Sequence
 
@@ -110,7 +110,7 @@ class NeighbourProfiles(PossibleProfiles):
 
 
 class ProfilePrediction(Prediction):
-    """The Prediction of design note 4 for a set of query instances: predicted values from the weights W_values (every
+    """The Prediction for a set of query instances: predicted values from the weights W_values (every
     neighbour), possible profiles from W_profiles (capped, renormalised again per job)."""
 
     def __init__(self, training: TrainingProfiles, names: Sequence[str], W_values: np.ndarray, W_profiles: np.ndarray,

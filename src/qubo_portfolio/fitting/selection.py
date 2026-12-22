@@ -1,4 +1,4 @@
-"""Validation. The selection of predictor and planner on validation (paper, Sec. 5; design note 20, §2): per (layout, deadline) the mean reported
+"""Validation. The selection of predictor and planner on validation (paper, Sec. 5): per (layout, deadline) the mean reported
 loss over the batches, ranked among the candidates; the lowest mean rank over the cells is chosen."""
 from __future__ import annotations
 

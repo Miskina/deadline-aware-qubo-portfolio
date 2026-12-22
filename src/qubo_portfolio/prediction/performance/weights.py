@@ -89,7 +89,7 @@ class NearestNeighbours(Weighting):
 
 class TrainingMean(Weighting):
     """Uniform weights over the training instances. `predict(TrainingMean(...))` is not the run's training mean under
-    water-filling or the local search (docs/DEPARTURES.md G4): that is `performance.training_mean.training_mean`."""
+    water-filling or the local search: that is `performance.training_mean.training_mean`."""
 
     def __init__(self, n: int) -> None:
         self.n = n

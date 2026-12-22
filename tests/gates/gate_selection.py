@@ -1,4 +1,4 @@
-"""Gate of the selection (design note 20, §2): the run's selection/{cells.csv, ranks.csv, selection.json} on validation, exact.
+"""Gate of the selection: the run's selection/{cells.csv, ranks.csv, selection.json} on validation, exact.
 
     .venv/bin/python tests/gates/gate_selection.py
 

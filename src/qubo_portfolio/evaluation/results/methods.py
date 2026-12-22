@@ -1,4 +1,4 @@
-"""All 29 methods of the paper's comparison at full precision, as one pair of tables (design note 23; reproduction only).
+"""All 29 methods of the paper's comparison at full precision, as one pair of tables (reproduction only).
 
 Fourteen one-call rows and the local searches with and without transfers are in the run's own tables (run.read_run); the other
 nine are in the evidence studies next to it: the static portfolio and the training mean under local search (baselines), Módos

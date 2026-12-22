@@ -1,6 +1,6 @@
 # Objectives study: what the local search minimises, and one call or several
 
-Design note 24. The paper's App. C "Planning objective and number of calls" (tab:objectives) on validation: three layouts, five
+The paper's App. C "Planning objective and number of calls" (tab:objectives) on validation: three layouts, five
 deadlines, as many and twice as many jobs as devices.
 
 - `setup.py`: the batches, the nine rows (a planner each) and the pairs compared. The names are those of the stored files.

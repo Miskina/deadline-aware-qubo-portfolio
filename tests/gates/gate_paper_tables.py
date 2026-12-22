@@ -1,4 +1,4 @@
-"""Gate of the paper's tables (design note 26): every table file of the paper written again from stored results and compared line by
+"""Gate of the paper's tables: every table file of the paper written again from stored results and compared line by
 line, exact; the typed tables (more jobs, bootstrap groupings) cell by cell.
 
     .venv/bin/python tests/gates/gate_paper_tables.py

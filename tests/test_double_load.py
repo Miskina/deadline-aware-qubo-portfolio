@@ -1,4 +1,4 @@
-"""The study with twice as many jobs as devices (design note 22) on constructed tables and batches."""
+"""The study with twice as many jobs as devices on constructed tables and batches."""
 import itertools
 import unittest
 

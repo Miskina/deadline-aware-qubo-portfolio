@@ -1,4 +1,4 @@
-"""Live runs read from their stored files (design note 25): what each job reported on the devices, and the simulation of the same
+"""Live runs read from their stored files: what each job reported on the devices, and the simulation of the same
 plan from the same start. No device is used.
 
 A live folder holds plan.json (per batch: deadline, start, jobs, per device its calls), calls.csv (per call the iterations it was

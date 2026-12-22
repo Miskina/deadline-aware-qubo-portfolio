@@ -1,4 +1,4 @@
-"""Pairs first, then lengths (paper, App. C.2 `app:modos`; design note 18): a rule fixes each job's (device, configuration), then
+"""Pairs first, then lengths (paper, App. C.2 `app:modos`): a rule fixes each job's (device, configuration), then
 water-filling sets the call lengths on those pairs and shares the spare time without changing a job's configuration.
 
     pairs_by_quality   best pair first: each job its best predicted pair, devices shared (the run's af_quality)

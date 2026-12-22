@@ -8,7 +8,7 @@ profiles, the same for every job.
   TrainingMeanPrediction          both views as a `Prediction`; `training_mean` builds it
   local_search_charge             D-hat of the training mean under the local search, without features (the run's `meanD`)
 
-Both views are the run's own paths, so that the stored plans are reproduced bit for bit (design note 15; DEPARTURES G4).
+Both views are the run's own paths, so that the stored plans are reproduced bit for bit.
 """
 from collections.abc import Mapping
 from pathlib import Path

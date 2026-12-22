@@ -1,4 +1,4 @@
-"""The tests of design note 28 on made-up batch losses whose answer is known."""
+"""The conclusion tests on made-up batch losses whose answer is known."""
 import unittest
 
 import numpy as np

@@ -1,4 +1,4 @@
-"""Which batches a comparison must rest on, taken from the data set descriptions and not from the results (design note 30): a result
+"""Which batches a comparison must rest on, taken from the data set descriptions and not from the results: a result
 that lacks a layout, a batch or a policy, or was made on other jobs, is refused before anything is computed from it."""
 from __future__ import annotations
 

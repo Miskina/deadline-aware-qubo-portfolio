@@ -9,7 +9,7 @@
                           local_search_charge; the function is not re-exported here, it would hide the module of its name)
 
 `predict` puts them together: the weights of a weighting for the query features, then the planners' views of them.
-`predict(TrainingMean(...))` is not the run's training mean under water-filling or the local search (docs/DEPARTURES.md G4): use
+`predict(TrainingMean(...))` is not the run's training mean under water-filling or the local search: use
 `training_mean.training_mean`. It is the run's point values of the training mean in the one-call baselines (`prediction.point`).
 """
 from collections.abc import Mapping, Sequence

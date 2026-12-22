@@ -1,4 +1,4 @@
-"""Timing prediction (paper Sec. 4.1, "Call times"; design note 11): the predicted set-up F-hat and time per iteration s-hat of a
+"""Timing prediction (paper Sec. 4.1, "Call times"): the predicted set-up F-hat and time per iteration s-hat of a
 call, and their margins.
 
     model.py        CallTimeModel (protocol), TimingModel (one configuration: per target a frozen base plus a LightGBM

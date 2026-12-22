@@ -76,7 +76,7 @@ class Weighting(unittest.TestCase):
 
 
 def paper_cluster_interval(d, c, lays, B=2000):
-    """sim_numbers.cluster_interval as written in the parent repository."""
+    """The paper's cluster interval as it was written for the paper."""
     rng = np.random.default_rng(0)
     code, u = pd.factorize(c)
     lay = d.index.get_level_values('layout')

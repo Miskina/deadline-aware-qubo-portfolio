@@ -1,4 +1,4 @@
-"""Gate of the timing fit (design note 17): the 22 timing models refitted by this repository with the run's inputs equal the stored
+"""Gate of the timing fit: the 22 timing models refitted by this repository with the run's inputs equal the stored
 ones, bit for bit.
 
     .venv/bin/python tests/gates/gate_timing_fit.py [--refit DIR]

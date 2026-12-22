@@ -1,6 +1,6 @@
 # The paper's experiments
 
-One folder per experiment (design note 29). Each is a chain of small scripts connected by files; the methods are in `src/`.
+One folder per experiment. Each is a chain of small scripts connected by files; the methods are in `src/`.
 
 | Command (from the repository's folder) | What it does |
 |---|---|

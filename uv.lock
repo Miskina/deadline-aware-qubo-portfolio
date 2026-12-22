@@ -1640,6 +1640,7 @@ dependencies = [
     { name = "scikit-learn" },
     { name = "scipy" },
     { name = "snakemake" },
+    { name = "tqdm" },
     { name = "zstandard" },
 ]
 
@@ -1662,6 +1663,7 @@ requires-dist = [
     { name = "scipy", specifier = "==1.16.2" },
     { name = "snakemake", specifier = ">=9.27.2" },
     { name = "torch", marker = "extra == 'cuda'", specifier = "==2.9.0", index = "https://download.pytorch.org/whl/cu128", conflict = { package = "qubo-portfolio", extra = "cuda" } },
+    { name = "tqdm", specifier = ">=4.70.2" },
     { name = "zstandard", specifier = ">=0.25.0" },
 ]
 provides-extras = ["cuda"]

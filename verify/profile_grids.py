@@ -1,4 +1,4 @@
-"""Claim: every stored profile's grid of iteration counts follows the paper's rule (design note 8, part 1), with the trivial bound.
+"""Claim: every stored profile's grid of iteration counts follows the paper's rule, with the trivial bound.
 
     .venv/bin/python verify/profile_grids.py [--report DIR] [--workers 8] [--only ALGO[,ALGO]] [--limit N]
 

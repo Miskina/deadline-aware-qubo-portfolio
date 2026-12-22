@@ -1,4 +1,4 @@
-"""Gate of the study with twice as many jobs as devices (design note 22), exact against the stored study.
+"""Gate of the study with twice as many jobs as devices, exact against the stored study.
 
     GATE_WORKERS=4 .venv/bin/python tests/gates/gate_double_load.py [--split validation|test] [--limit K] [--out DIR]
                                                                     [--stored-only] [--no-tuning]
@@ -7,7 +7,7 @@ stored    nothing planned: losses from the stored values, batches.csv, choice.cs
           summary.txt (intervals included), results/numbers/more_jobs_*, the paper's tab:load, the reserved times
 tuning    the static portfolio's mean losses on the 2x training batches = train_means.csv, and the recipes chosen from them
 planned   the six methods on every 2x batch: each job's value and number of calls, each batch's loss, and summary.txt from them
-check     the parent's own check: 180 of the run's batches (one job per device) = evidence/main_table
+check     the study's own check: 180 of the run's batches (one job per device) = evidence/main_table
 
 --limit K plans K batches per layout and deadline, spread over the batch numbers, and times the tuning on K training batches: it
 confirms no training mean, no chosen recipe (it uses the stored ones) and no interval from our own plans.
@@ -50,7 +50,7 @@ METHOD = {row: m for m, row in NAMES.items()}
 KEY = ["layout", "budget_ms", "batch"]
 MODELS = {"forest": "et_q_plain", "training_mean": "best_single"}
 CHUNK = 4
-# scheduling_paper/v2/tables/load_rows.tex: per deadline static D, 2D, water-filling D, 2D, local search D, 2D
+# The paper's table of twice as many jobs (tab:load): per deadline static D, 2D, water-filling D, 2D, local search D, 2D
 PAPER_LOAD = {500: "0.783 3.387 0.341 0.793 0.315 0.886", 1000: "0.370 1.212 0.251 0.514 0.202 0.450",
               2000: "0.254 0.619 0.188 0.378 0.145 0.357", 3000: "0.208 0.517 0.162 0.319 0.122 0.263",
               5000: "0.163 0.398 0.134 0.253 0.091 0.205"}
@@ -97,7 +97,7 @@ def pivot(choice):
 
 
 def check_draws(split, deadlines):
-    """The parent's 15 check samples {(layout, deadline): batch numbers} and its generator as they leave it."""
+    """The study's 15 check samples {(layout, deadline): batch numbers} and its generator as they leave it."""
     rng, plan = np.random.default_rng(0), pd.read_csv(paths.RUN / "batch_plan.csv")
     count = plan.loc[plan.split == SPLIT_TAG[split]].groupby("k").batch.nunique()
     sizes = {x: int(count[len(portfolio.layouts()[x])]) for x in dl.LAYOUTS}
@@ -335,7 +335,7 @@ def planned_part(check, split, refs, chosen, deadlines, limit, out, code):
         for k, v in ours[m].items():
             check("planned: batch losses", v, W.at[k, m], f"{m} {k}")
 
-    # the parent's check at one job per device
+    # the study's check at one job per device
     draws, rng = check_draws(split, deadlines)
     old = common.read_csv(paths.BASELINES / "validation/choice.csv")
     results = play_cells("check", {c: b[:limit or None] for c, b in draws.items()},

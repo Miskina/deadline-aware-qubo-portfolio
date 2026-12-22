@@ -1,4 +1,4 @@
-"""Training batches. Choosing the static portfolio's recipe on training batches (paper, Sec. 5 "Baselines"; design note 19): per layout and
+"""Training batches. Choosing the static portfolio's recipe on training batches (paper, Sec. 5 "Baselines"): per layout and
 deadline the recipe with the lowest mean batch loss, every batch planned on the predicted call times of its training instances
 and executed on their measured times and own stored profiles."""
 from __future__ import annotations

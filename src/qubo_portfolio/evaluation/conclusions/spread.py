@@ -1,4 +1,4 @@
-"""Is the spread, or the tail, of our batch losses smaller than another policy's (design note 28): the difference of the standard deviations
+"""Is the spread, or the tail, of our batch losses smaller than another policy's: the difference of the standard deviations
 or of the 99th percentiles, with groups of batches resampled and the whole statistic recomputed in every draw."""
 from __future__ import annotations
 

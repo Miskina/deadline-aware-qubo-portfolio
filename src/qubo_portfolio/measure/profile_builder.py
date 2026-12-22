@@ -1,4 +1,4 @@
-"""The profile builder (design note 5): a profile measured on a grid of iteration counts chosen pass by pass.
+"""The profile builder: a profile measured on a grid of iteration counts chosen pass by pass.
 
 A profile is the final energies of the runs of one algorithm on one instance at a grid of counts N: row 0 holds the start states
 (N = 0), every other row a fresh call of N iterations. The builder knows neither devices nor algorithms: a GridSampler measures
@@ -63,7 +63,7 @@ class Profile:
 
 
 def refine(N, start, value_at, tolerance):
-    """The refinement (parent budget_grid.refine): measure the indices `start` of the ascending candidates N, then repeatedly the
+    """The refinement: measure the indices `start` of the ascending candidates N, then repeatedly the
     candidate nearest the log-midpoint of the last interval on the stack; when its value misses the linear-in-log-N interpolation
     of the interval's ends by more than the tolerance, push both halves. Returns the visited indices in order."""
     x = np.log(np.asarray(N, float))
@@ -87,7 +87,7 @@ def refine(N, start, value_at, tolerance):
 
 
 def end_drop(counts, values):
-    """How much the value fell from the measured count nearest half the end (in log N) to the end (parent extend_lib.end_drop)."""
+    """How much the value fell from the measured count nearest half the end (in log N) to the end."""
     counts, values = np.asarray(counts, float), np.asarray(values, float)
     o = np.argsort(counts)
     counts, values = counts[o], values[o]
@@ -122,7 +122,7 @@ class _Measurements:
 
 
 def _continue(rule, N, m, value, record):
-    """The continuation past the end N[0] (parent extend_lib.extend_while_improving): steps of rule.step candidates while each fits
+    """The continuation past the end N[0]: steps of rule.step candidates while each fits
     and improves; a step that does not fit -> bisection for the largest fitting candidate before it; then refinement of the stretch.
     Returns the visited indices in order and the reason it stopped."""
     vals, visited = {0: value(N[0])}, []

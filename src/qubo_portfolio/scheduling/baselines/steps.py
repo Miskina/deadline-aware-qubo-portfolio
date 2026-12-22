@@ -1,8 +1,8 @@
-"""What the one-call baselines read (paper, Sec. 5 "Baselines"; design note 16): the planned N of a call and the predicted value
+"""What the one-call baselines read (paper, Sec. 5 "Baselines"): the planned N of a call and the predicted value
 of the longest call that fits B'.
 
 The run capped the planned N of greedy, job by job and the single-algorithm queues at the last measured count of the instance's
-OWN profile (`pipeline.job_steps` -> `steps`; DEPARTURES F1, information a planner may not see). `own_length_cap=True` keeps
+OWN profile (`pipeline.job_steps` -> `steps`). `own_length_cap=True` keeps
 that rule (as run), `own_length_cap=False` is the corrected one; the own ends come in as an argument (`OwnEnd`), never from
 this package.
 """
@@ -19,7 +19,7 @@ OwnEnd = Callable[[str, str], int]   # (job, configuration) -> the last measured
 
 def planned_n(batch: Batch, j: int, c: int, budget: float, own_end: int | None = None) -> int:
     """The longest call of job j on configuration index c within `budget` on the margined timing, floor(max((budget -
-    F-hat (1 + delta_F)) / (s-hat (1 + delta_s)), 0)); with own_end, at most it (F1, as run)."""
+    F-hat (1 + delta_F)) / (s-hat (1 + delta_s)), 0)); with own_end, at most it (as run)."""
     n = longest_call(budget, batch.setup_ms(j, c), batch.iteration_ms(j, c))
     return n if own_end is None else min(n, int(own_end))
 

@@ -1,4 +1,4 @@
-"""The timing fit on constructed inputs (design note 17): reading the three kinds of measurement run, the first-listed rule, the
+"""The timing fit on constructed inputs: reading the three kinds of measurement run, the first-listed rule, the
 splits, the base runs' order, the linear base, folds, paired errors and their q90, fingerprints, saving with a manifest, the
 integrity and feature checks on load."""
 import hashlib

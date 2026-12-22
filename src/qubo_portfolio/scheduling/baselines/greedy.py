@@ -1,6 +1,6 @@
 """Greedy (paper, Sec. 5 "Baselines": jobs placed one at a time, the job that loses most if it misses its best device type
 first), as the run did it (`allocation_controls.hardware_aware_greedy`, policy `greedy`), and the local search's start from the
-greedy plan (`copies_explore/start_test.py`, start `greedy`; not printed in the paper).
+greedy plan (not printed in the paper).
 """
 import hashlib
 from collections.abc import Sequence
@@ -67,7 +67,7 @@ def one_call_plan(batch: Batch, assignment: list[tuple[int, int]], budgets: Sequ
 
 class HardwareAwareGreedy(Planner):
     """The greedy baseline on the point values at B' (`steps.point_values`); each job one call, the longest that fits B' (at most
-    its own profile's end under `own_length_cap`, as run: F1). Planned: the largest point value of the chosen pairs, and each
+    its own profile's end under `own_length_cap`, as run). Planned: the largest point value of the chosen pairs, and each
     job's."""
 
     name = "greedy"

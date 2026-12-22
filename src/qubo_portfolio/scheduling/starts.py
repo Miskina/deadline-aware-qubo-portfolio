@@ -1,4 +1,4 @@
-"""Other starts of the local search (paper, App. C "Initialisation", tab:start; the run's `copies_explore/start_test.py`), at the
+"""Other starts of the local search (paper, App. C "Initialisation", tab:start), at the
 chosen policy's B'.
 
   EmptyStart   a start without calls: Repair then gives every job, hardest first, the call of least expected regret that fits

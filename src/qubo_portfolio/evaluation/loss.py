@@ -1,4 +1,4 @@
-"""From a job's value to a batch's loss (paper, Sec. 5 "The reported loss"; design note 14, §3).
+"""From a job's value to a batch's loss (paper, Sec. 5 "The reported loss").
 
 job loss    100 (g - g*) / (g_rand - g*) % (gap.loss), raw: a job can be slightly better than g* by rounding (negative loss)
 batch loss  the largest job loss of the batch, as it is

@@ -1,8 +1,8 @@
-"""Weighting of batch losses (inventory §0 LW, CLIP, POOL; the paper's sim_numbers.py and results_figures.py).
+"""Weighting of batch losses (the paper's sim_numbers.py and results_figures.py).
 
 Inputs are Series indexed by (layout, deadline_ms, batch) (tables.wide), one value per observation of one policy or one paired
 difference (comparator minus policy, pp). Batch losses are used as they are. The paper's scripts first set the few below zero (by
-rounding, at most 1e-12 %) to zero; that changes none of their printed numbers (22 Dec, docs/PAPER_VS_CODE.md V11).
+rounding, at most 1e-12 %) to zero; that changes none of their printed numbers.
 
 LW    the mean over the batches of each (layout, deadline), then the plain mean over the layouts: every layout weighs the same,
       every batch 1 / (L n_layout) within its deadline. Computed as the paper did (pandas group means), so the same floats.

@@ -1,5 +1,5 @@
 """The paper's 29 method names and the run's (model, policy) names <-> our policy identities, and the export of batch and job
-tables at the paper's precisions (parent scheduling_paper/v2/tools/export_numbers.py).
+tables at the paper's precisions (the paper's own export).
 
 The exporter wrote, per split (`valid` / `test`) and budgets from 500 ms: batches.csv.gz (split, method, layout, deadline_s,
 batch, loss) with %.8g; jobs.csv.gz (... instance, loss, gap) with %.10g; summary.csv (mean = mean of the layouts' means, median

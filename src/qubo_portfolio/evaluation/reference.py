@@ -1,4 +1,4 @@
-"""The reachable best: the best true value one call can read within the full deadline at the measured times (design note 20, §1).
+"""The reachable best: the best true value one call can read within the full deadline at the measured times.
 
 The regret of a job after execution is taken against it (the run's `reference`); per algorithm it gives the single-call winners of
 Figure 11. It is neither g* of the reported loss (gap.best_value) nor the predicted reference of the planners.

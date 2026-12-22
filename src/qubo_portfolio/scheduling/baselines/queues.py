@@ -21,7 +21,7 @@ def algo_queue(names: Sequence[str], device_types: Sequence[str], configuration_
 
 class AlgorithmQueue(Planner):
     """Every job one call of `algorithm` on its queue's device; a device with q jobs gives each B'/q, the call the longest that
-    fits that share (at most the job's own profile's end under `own_length_cap`, as run: F1). Reads no prediction. Planned: value
+    fits that share (at most the job's own profile's end under `own_length_cap`, as run). Reads no prediction. Planned: value
     0 (none predicted); counts: each job's share of B' (`budgets`)."""
 
     def __init__(self, algorithm: str, configuration_of: Mapping[str, str], own_end: OwnEnd | None = None,

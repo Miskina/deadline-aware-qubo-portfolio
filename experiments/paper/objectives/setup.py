@@ -1,4 +1,4 @@
-"""The setup of the objectives study (paper, App. C "Planning objective and number of calls"; design note 24): the batches, and the rows compared,
+"""The setup of the objectives study (paper, App. C "Planning objective and number of calls"): the batches, and the rows compared,
 each a planner and whether the search's own time is charged. The names are the stored files'. Every row starts from the same
 water-filling plan, given as `start`."""
 from dataclasses import dataclass

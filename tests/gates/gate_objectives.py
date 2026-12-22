@@ -1,4 +1,4 @@
-"""Gate of the objectives study (design note 24), validation, exact against data/results/studies/objectives.
+"""Gate of the objectives study, validation, exact against data/results/studies/objectives.
 
     GATE_WORKERS=4 .venv/bin/python tests/gates/gate_objectives.py [--limit K] [--variant stored|measured] [--out DIR] [--stored-only]
 

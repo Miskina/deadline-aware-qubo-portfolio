@@ -1,5 +1,5 @@
 """Water-filling (paper, Algorithm 2 `alg:wf`; App. A "The one-call problem and water-filling"), as a level search followed by
-refinements (design note 10).
+refinements.
 
 The level search (`level_search`, Algorithm 2 lines 1-6): one call per job, the lowest common level of predicted regret that
 every job can reach, found by bisection over the levels at which a need changes (SortedLevels, Needs, Place); while no level is
@@ -9,11 +9,10 @@ default: a pair whose planned set-up does not fit B' counts at N = 0) or `pairs_
 planned set-up fits B').
 
 Refinements take a plan and return a plan, the level search's result passed alongside read-only; `WaterFilling(refine=...)`
-applies them in order. The rules: `lower_each_device` (each device its own lowest level: the run, DEPARTURES C3),
-`share_as_run` (ShareSpareTime as the run did it, C1 / C2), `share_with_margins` (C1 corrected) and `share_as_written` (the
+applies them in order. The rules: `lower_each_device` (each device its own lowest level: as run),
+`share_as_run` (ShareSpareTime as the run did it, sizing calls without the safety margins), `share_with_margins` (that corrected) and `share_as_written` (the
 paper's sentence). The default, `WaterFilling()` = (all_pairs, (lower_each_device, share_as_run)), is the deployed water-filling
-and reproduces the paper's results; `refine=()` is Place(Needs(z_lo)) alone. The named variants and their comparisons (design
-note 12) are the study's, in experiments/planner_variants/variants.py.
+and reproduces the paper's results; `refine=()` is Place(Needs(z_lo)) alone. The named variants and their comparisons are the study's, in experiments/planner_variants/variants.py.
 
 The predicted values are the prediction's q-hat (`PredictedValue`: the weighted mean over the possible profiles), rounded to 10
 decimals by the prediction. The reference b_j of a job is its best predicted value of one call within B' over the pairs the rule
@@ -110,7 +109,7 @@ def one_call_problem(running_min: list[list[np.ndarray]], idle: np.ndarray) -> O
 
 
 def fix_pairs(prob: OneCallProblem, pair: Sequence[int]) -> OneCallProblem:
-    """The problem with job j on pair[j] only (design note 18): the references stay those over every pair."""
+    """The problem with job j on pair[j] only: the references stay those over every pair."""
     kept = [[m if p == pair[j] else np.empty(0) for p, m in enumerate(row)] for j, row in enumerate(prob.running_min)]
     return replace(prob, running_min=kept, levels=sorted_levels(kept, prob.reference), pair=tuple(int(p) for p in pair))
 
@@ -210,7 +209,7 @@ def level_search(batch: Batch, prediction: Prediction, reference: ReferenceRule 
     """Algorithm 2 lines 1-6 and App. A's idle jobs: a job whose planned set-up exceeds B' on every pair is idle from the start;
     while no level is feasible (or the plan found fails the re-check of the loads), the job with the longest smallest planned
     set-up becomes idle and the search repeats. With `pairs` each job is limited to the pair the rule gives it, chosen again in
-    every round (design note 18)."""
+    every round."""
     running_min = running_minima(batch, prediction, reference)
     admissible, Bp = batch.pairs(), batch.planning_ms
     setup = np.array([[batch.setup_ms(j, c) for _, c in admissible] for j in range(len(batch.jobs))]).reshape(len(batch.jobs), len(admissible))
@@ -248,7 +247,7 @@ def job_regret(level: WaterLevel, batch: Batch, prediction: Prediction, j: int, 
 def lower_each_device(plan: Plan, level: WaterLevel, batch: Batch, prediction: Prediction) -> Plan:
     """Each device takes its own lowest level: the lowest level, up to the common one, at which Needs of the jobs Place gave it
     fit B' on it; its jobs take those calls (an idle job none) where this lowers the device's largest predicted regret in the
-    plan. As run (PAPER_VS_CODE W5, DEPARTURES C3): on the plan at the common level a device with slack gives it to its jobs as
+    plan. As run: on the plan at the common level a device with slack gives it to its jobs as
     longer calls (there the condition only skips devices whose calls would not change); the batch value is unchanged. Loads
     within B' stay within B'."""
     prob, Bp = level.problem, batch.planning_ms
@@ -272,15 +271,15 @@ def lower_each_device(plan: Plan, level: WaterLevel, batch: Batch, prediction: P
 
 
 def share_as_run(plan: Plan, level: WaterLevel, batch: Batch, prediction: Prediction) -> Plan:
-    """ShareSpareTime as the paper's run did it (author, 18 Dec: kept for the reproduction; 21 Dec: **sizing at the point
-    estimates without margins is a bug** (DEPARTURES C1), kept for the reproduction; `share_with_margins` is the same step with
+    """ShareSpareTime as the paper's run did it (sizing at the point estimates
+    without margins is a bug, kept for the reproduction; `share_with_margins` is the same step with
     the bug corrected, `share_as_written` the paper's sentence). See `_share` for the step; here it sizes calls with F-hat and
     s-hat. A device's planned load (with margins) can exceed B'; an idle job gets a call."""
     return _share(plan, level, batch, prediction, batch.F_hat, batch.s_hat)
 
 
 def share_with_margins(plan: Plan, level: WaterLevel, batch: Batch, prediction: Prediction) -> Plan:
-    """`share_as_run` with C1 corrected (design note 12, WF2): the same step, sizing every call with the planned times
+    """`share_as_run` with the safety margins it leaves out: the same step, sizing every call with the planned times
     F-hat (1 + delta_F) and s-hat (1 + delta_s), as the level search and the launch do. Everything else is as run
     (configuration reselection, first on ties, capped jobs giving time back, idle jobs getting a call)."""
     return _share(plan, level, batch, prediction, batch.F_hat * batch.margins[:, 0], batch.s_hat * batch.margins[:, 1])
@@ -290,7 +289,7 @@ def _share(plan: Plan, level: WaterLevel, batch: Batch, prediction: Prediction, 
     """The run's ShareSpareTime with set-up F and per-iteration time s (jobs, configurations). Job j on device d (Place's
     device, idle jobs included) gets B_j = the planned time of its call (0 without one) + (B' - the device's planned load) /
     the device's number of jobs, and runs, among the device's configurations whose set-up F fits B_j (all of them if none does:
-    the boundary case of design note 12, WF2), the one with the best predicted value at the best N with F + N s <= B_j, N at
+    a boundary case), the one with the best predicted value at the best N with F + N s <= B_j, N at
     most the value's end; first configuration on ties; a job with a fixed pair and a call keeps its configuration. A job capped at its value's end keeps only the time its call needs
     (F + N s, rounded up until it affords N), and the freed time is shared again among the device's other jobs. The initial
     loads and shares use the planned times (`Batch.planned_ms`) in every variant."""

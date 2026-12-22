@@ -1,5 +1,5 @@
-"""Gate: the paper's conclusions on the stored results (design note 28). Every method must have been run on
-exactly the batches of datasets/ (design note 30), every statement of the paper must hold, and the verdict of every
+"""Gate: the paper's conclusions on the stored results. Every method must have been run on
+exactly the batches of datasets/, every statement of the paper must hold, and the verdict of every
 hypothesis at every deadline must be the one in conclusions_expected.txt. The log holds the tables and all the numbers.
 
     .venv/bin/python tests/gates/gate_conclusions.py"""

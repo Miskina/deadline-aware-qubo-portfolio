@@ -1,4 +1,4 @@
-"""One-sided tests from bootstrap draws (design note 14, §5 "Decision rules"; author, 21 Dec).
+"""One-sided tests from bootstrap draws.
 
 For a contrast with a positive claim (comparator minus policy > 0) the one-sided bootstrap p-value is
 p = (1 + #{draws <= 0}) / (1 + R), from the draws, grouping and seed of the interval it accompanies (R = the number of finite

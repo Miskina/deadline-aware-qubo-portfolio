@@ -1,9 +1,9 @@
-"""Gate of the local search's other starts (design note 15, §1): the run's start test reproduced exactly.
+"""Gate of the local search's other starts: the run's start test reproduced exactly.
 
     .venv/bin/python tests/gates/gate_starts.py [--split validation|test] [--limit K] [--start empty|first_pass|wf]
 
 For et_q_plain and knn_euclid, every (layout, deadline, batch) stored in data/results/evidence/start/<split>/ (the run's
-copies_explore/results/start_test_20261216_*), at the chosen policy's B' (cp_Et):
+stored start test), at the chosen policy's B' (cp_Et):
   empty        LocalSearch from EmptyStart (starts.empty_start), with transfers
   first_pass   FirstPass: Repair from the empty start, no step of the search
   wf           LocalSearch() (the stored chosen policy), as a control of the gate itself

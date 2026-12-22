@@ -1,4 +1,4 @@
-"""Gate of the evaluation core (design note 14, §§1, 3, 8; inventory §5 items 2 and 3).
+"""Gate of the evaluation core.
 
     .venv/bin/python tests/gates/gate_evaluation.py [--split validation|test] [--no-execution]
 
@@ -21,7 +21,7 @@ D  Figure_08 (panels a-c) and Figure_09 (both starts) of the minimal dataset, at
    water-filling-start curves also from the full-precision tables
 E  as-run intervals of the studies at their printed precision: bootstrap_groupings intervals.csv (25 contrasts x 5 groupings),
    main_table chain.log (BWL, 4,000 draws, one rng), larger_batches summary.txt (BWL after more_jobs' 15 earlier samples)
-F  reference values of CONCLUSIONS_PLAN K2 from the S, G, W, L, E rows of the exported numbers (a cross-check of the reader)
+F  reference values, from the S, G, W, L, E rows of the exported numbers (a cross-check of the reader)
 """
 import argparse
 import ast
@@ -417,9 +417,9 @@ def part_e(b, j, T, fam, inst, tally):
                 tally.check(f"E  larger_batches summary.txt intervals ({split}; after 15 earlier samples)", s in line, f"{r} {s}")
 
 
-# ---------------------------------------------------------------- F: CONCLUSIONS_PLAN K2
+# ---------------------------------------------------------------- F: reference values
 
-K2 = {"S - L": [0.3804, 0.1685, 0.0991, 0.0780, 0.0681], "reduction %": [54.49, 47.11, 42.67, 40.92, 44.35],
+REFERENCE = {"S - L": [0.3804, 0.1685, 0.0991, 0.0780, 0.0681], "reduction %": [54.49, 47.11, 42.67, 40.92, 44.35],
       "G - W": [0.0315, 0.0390, 0.1107, 0.0487, 0.0573], "W - L": [0.0370, 0.0460, 0.0421, 0.0402, 0.0422],
       "E - L": [0.0334, 0.0333, 0.0250, 0.0245, 0.0245], "L improves over E >0.1 pp %": [3.56, 3.20, 2.53, 1.83, 2.25],
       "L worsens against E >0.1 pp %": [1.70, 1.98, 1.08, 1.40, 1.13],
@@ -428,7 +428,7 @@ K2 = {"S - L": [0.3804, 0.1685, 0.0991, 0.0780, 0.0681], "reduction %": [54.49, 
       "1x S - L, three layouts": [0.468, 0.168, 0.109, 0.086, 0.072], "2x S - L": [2.501, 0.762, 0.262, 0.254, 0.193]}
 
 
-K2_ERRATA = {("W - L", 2): (0.0420, "the data give 0.042048 (clipped and unclipped alike), sim_numbers.txt prints +0.0420")}
+REFERENCE_ERRATA = {("W - L", 2): (0.0420, "the data give 0.042048 (clipped and unclipped alike), sim_numbers.txt prints +0.0420")}
 
 
 def decimals(x):
@@ -441,14 +441,14 @@ def part_f(b, T, fam, tally):
     mean = wt.layout_mean
 
     def check(name, values, tol_units=0):
-        want = list(K2[name])
-        for (n, i), (v, why) in K2_ERRATA.items():
+        want = list(REFERENCE[name])
+        for (n, i), (v, why) in REFERENCE_ERRATA.items():
             if n == name:
-                tally.notes.append(f"F  K2 {name} at {DL[i] / 1000:g} s: CONCLUSIONS_PLAN prints {want[i]}, checked against {v}: {why}")
+                tally.notes.append(f"F  {name} at {DL[i] / 1000:g} s: listed as {want[i]}, checked against {v}: {why}")
                 want[i] = v
         got = [round(float(v), decimals(w)) for v, w in zip(values, want)]
         ok = all(abs(g - w) <= tol_units * 10 ** -decimals(w) + 1e-12 for g, w in zip(got, want))
-        tally.check(f"F  K2 {name}", ok, f"{got} vs {want}")
+        tally.check(f"F  {name}", ok, f"{got} vs {want}")
     check("S - L", mean(S - L))
     check("reduction %", 100 * wt.relative_reduction(mean(L), mean(S)))
     check("G - W", mean(G - W))
@@ -469,25 +469,25 @@ def part_f(b, T, fam, tally):
                                 ("G - W family interval 0.5 s", GREEDY, WF, 500, (-0.022, 0.073)), ("W - L family interval 0.5 s", WF, OURS, 500, (-0.030, 0.102))):
         d = (T[x] - T[y]).xs(t, level="deadline_ms", drop_level=False)
         got = tuple(round(v, 3) for v in asrun.cluster_interval(d, fam.reindex(d.index), LAYOUTS))
-        tally.check(f"F  K2 {name}", got == want, f"{got} vs {want}")
+        tally.check(f"F  {name}", got == want, f"{got} vs {want}")
     v = {m: wt.moments(T[m]).sd for m in (WF, EMPTY, OURS)}
     for other, lo_hi in ((EMPTY, (15, 55)), (WF, (4, 31))):
         r = 100 * (1 - v[OURS] / v[other])
-        tally.check(f"F  K2 SD of L lower than {other} by {lo_hi[0]}-{lo_hi[1]} %", (round(r.min()), round(r.max())) == lo_hi, str(r.round(2).tolist()))
-    tally.check("F  K2 pooled median W - L zero at every deadline", (wt.pooled_quantile(W - L, .5) == 0).all())
+        tally.check(f"F  SD of L lower than {other} by {lo_hi[0]}-{lo_hi[1]} %", (round(r.min()), round(r.max())) == lo_hi, str(r.round(2).tolist()))
+    tally.check("F  pooled median W - L zero at every deadline", (wt.pooled_quantile(W - L, .5) == 0).all())
     p99 = wt.pooled_quantile(T[[WF, OURS]], .99).loc[5000]
-    tally.check("F  K2 p99 at 5 s 1.365 -> 0.887", (round(p99[WF], 3), round(p99[OURS], 3)) == (1.365, 0.887), str(p99.round(4).tolist()))
+    tally.check("F  p99 at 5 s 1.365 -> 0.887", (round(p99[WF], 3), round(p99[OURS], 3)) == (1.365, 0.887), str(p99.round(4).tolist()))
     top = 100 * wt.worst_share(L)
-    tally.check("F  K2 worst 16 hold 17.7-22.5 % of L's pooled loss", (round(top.min(), 1), round(top.max(), 1)) == (17.7, 22.5), str(top.round(2).tolist()))
-    tally.check("F  K2 L at 0.5 s: 0.318 LW, 0.311 pooled", (round(mean(L).loc[500], 3), round(L.xs(500, level="deadline_ms").mean(), 3)) == (0.318, 0.311))
-    tally.check("F  K2 L lower than E in 26/30 cells", wt.cells_lower(L, E) == 26)
-    tally.check("F  K2 forest LS below kNN LS at all five deadlines", (mean(L) < mean(T["copies+knn"])).all())
+    tally.check("F  worst 16 hold 17.7-22.5 % of L's pooled loss", (round(top.min(), 1), round(top.max(), 1)) == (17.7, 22.5), str(top.round(2).tolist()))
+    tally.check("F  L at 0.5 s: 0.318 LW, 0.311 pooled", (round(mean(L).loc[500], 3), round(L.xs(500, level="deadline_ms").mean(), 3)) == (0.318, 0.311))
+    tally.check("F  L lower than E in 26/30 cells", wt.cells_lower(L, E) == 26)
+    tally.check("F  forest LS below kNN LS at all five deadlines", (mean(L) < mean(T["copies+knn"])).all())
     for t, (a, c) in zip((1000,), ((11.62, 11.97),)):
         d = T.xs(t, level="deadline_ms", drop_level=False)
         got = (round(100 * float(wt.share_above(d[WF] - d[OURS], .1).iloc[0]), 2), round(100 * float(wt.share_above(d[WF] - d[EMPTY], .1).iloc[0]), 2))
-        tally.check("F  K2 at 1 s improvement over W: L 11.62 %, E 11.97 %", got == (a, c), str(got))
+        tally.check("F  at 1 s improvement over W: L 11.62 %, E 11.97 %", got == (a, c), str(got))
         got = (round(100 * float(wt.share_above(d[OURS] - d[WF], .1).iloc[0]), 2), round(100 * float(wt.share_above(d[EMPTY] - d[WF], .1).iloc[0]), 2))
-        tally.check("F  K2 at 1 s deterioration against W: L 1.13 %, E 2.25 %", got == (1.13, 2.25), str(got))
+        tally.check("F  at 1 s deterioration against W: L 1.13 %, E 2.25 %", got == (1.13, 2.25), str(got))
     mb = common.read_csv(paths.NUMBERS / "more_jobs_batches.csv")
     mb = mb[mb.split == "test"].assign(deadline_ms=lambda x: (x.deadline_s * 1000).round().astype(int))
     two = mb.pivot(index=["layout", "deadline_ms", "batch"], columns="method", values="loss")
@@ -495,7 +495,7 @@ def part_f(b, T, fam, tally):
     check("1x S - L, three layouts", mean(three[STATIC] - three[OURS]))
     check("2x S - L", mean(two[STATIC] - two[OURS]))
     w2 = mean(two[[WF, OURS]]).loc[500]
-    tally.check("F  K2 2x at 0.5 s: W 0.793 vs L 0.886", (round(w2[WF], 3), round(w2[OURS], 3)) == (0.793, 0.886), str(w2.round(4).tolist()))
+    tally.check("F  2x at 0.5 s: W 0.793 vs L 0.886", (round(w2[WF], 3), round(w2[OURS], 3)) == (0.793, 0.886), str(w2.round(4).tolist()))
 
 
 # ----------------------------------------------------------------

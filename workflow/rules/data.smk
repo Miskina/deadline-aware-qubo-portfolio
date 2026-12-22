@@ -1,5 +1,4 @@
-# Data: the index of the units under data/ and their verification (Part 1).
-# Packing for upload, the start states and the loaders' gate follow (docs/PROGRESS.md).
+# Data: the index of the units under data/ and their verification.
 
 
 rule data_status:   # the state of every data unit, as text

@@ -1,4 +1,4 @@
-"""Writing and reading a new simulation's tables at full precision (design note 14, §1).
+"""Writing and reading a new simulation's tables at full precision.
 
 A results folder holds batches.csv.gz, jobs.csv.gz (floats %.17g, read back with the round-trip parser, so every float is the
 same double; missing stays an empty field), an experiment's own columns in extra.csv.gz (keyed as the batches, if it has any) and manifest.json (tables.Manifest plus the sha256 of the two tables). gzip without a

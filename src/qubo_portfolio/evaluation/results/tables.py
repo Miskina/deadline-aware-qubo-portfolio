@@ -1,4 +1,4 @@
-"""The two result tables of an evaluation (design note 14, §1) and their identity and pairing checks.
+"""The two result tables of an evaluation and their identity and pairing checks.
 
 Batch rows: one per (observation, policy result). Job rows: one per job of such a result. Keys:
 

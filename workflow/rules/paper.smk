@@ -1,4 +1,4 @@
-# The paper's experiments (docs/design/29_paper_experiments.md), each a chain of scripts connected by files:
+# The paper's experiments, each a chain of scripts connected by files:
 #   results/<version>/<experiment>/<split>    batch and job tables:  run.py (paper_quick), or stored.py (stored: the paper's own results)
 #   results/<version>/<experiment>/report     its tables and conclusions:  report.py
 # Every folder has a manifest.json with what it was made from; follow it back with

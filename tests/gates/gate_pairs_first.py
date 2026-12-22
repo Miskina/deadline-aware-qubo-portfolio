@@ -1,4 +1,4 @@
-"""Gate of the pairs-first baselines (design note 18): best pair first, Módos et al.'s pairs with a common regret level, and the
+"""Gate of the pairs-first baselines: best pair first, Módos et al.'s pairs with a common regret level, and the
 adapted Módos of the paper (a common share of each job's improvement) reproduce the run exactly.
 
     .venv/bin/python tests/gates/gate_pairs_first.py [--split validation|test] [--limit K]

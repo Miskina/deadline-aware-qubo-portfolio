@@ -1,4 +1,4 @@
-"""The oracle over every whole number of iterations (paper, App. B; design note 21): the smallest reported loss any plan could
+"""The oracle over every whole number of iterations (paper, App. B): the smallest reported loss any plan could
 give a batch, with the whole deadline and no decision time.
 
 It is clairvoyant: it reads the measured profiles and measured call times of the very jobs it plans for. A diagnostic lower

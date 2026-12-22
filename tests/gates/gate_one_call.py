@@ -1,9 +1,9 @@
-"""Gate of the one-call baselines (design note 16): the point predictions at B', greedy, job by job, the single-algorithm queues,
+"""Gate of the one-call baselines: the point predictions at B', greedy, job by job, the single-algorithm queues,
 the single best solver and the local search from the greedy start reproduce the run exactly.
 
     .venv/bin/python tests/gates/gate_one_call.py [--split validation|test] [--limit K]
 
-Predictions: prediction.performance (Part 3) for et_q_plain (Forest), knn_euclid (NearestNeighbours) and best_single
+Predictions: prediction.performance for et_q_plain (Forest), knn_euclid (NearestNeighbours) and best_single
 (TrainingMean); the point values at B' by prediction.point.RunPointValues; timing, margins and B' from prediction.timing and the
 run's decision times. Every (layout, deadline, batch) of the split, exact:
   arrival     predictions/arrival/<model>.csv.gz, solvers greedy and indep: score and budget_eff_ms of every row
@@ -15,7 +15,7 @@ run's decision times. Every (layout, deadline, batch) of the split, exact:
   start       LocalSearch from GreedyStart (greedy at its own B', then each call cut back), cp_Et's B', et_q_plain and knn_euclid:
               evidence/start jobs.csv.gz rows greedy (value read gap first, number of calls), plans.csv.gz (emax, moves +
               transfers); batch losses = copies_from_greedy+* of batches.csv.gz
-The own-length cap (DEPARTURES F1) is on, as run: the own ends are the instances' stored profile ends.
+The own-length cap is on, as run: the own ends are the instances' stored profile ends.
 """
 import argparse
 import sys

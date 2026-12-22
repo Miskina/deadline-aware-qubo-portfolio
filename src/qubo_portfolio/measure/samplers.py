@@ -1,8 +1,8 @@
-"""Grid samplers (design note 5): the runs of one algorithm on one instance at a given iteration count, on one device.
+"""Grid samplers: the runs of one algorithm on one instance at a given iteration count, on one device.
 
     sample(N, runs) -> (runs,) float64 final QUBO energies in run order; N = 0: the start states
 
-Every sampler runs 1,024 runs per call and refuses any other number. The settings are the parent's for the master
+Every sampler runs 1,024 runs per call and refuses any other number. The settings are the paper's for the master
 (`solver_spec.py`): every count is a fresh call with the same seed, so the runs of different counts share their random streams.
 
 - SASampler: the C++ annealer of external/qubo-solvers on this machine's CPU (8 threads; a run's law and its bits do not depend
@@ -79,7 +79,7 @@ class SBSampler:
         self.name, self.dt, self.device = algorithm, self.DT[algorithm], device
 
     def prepare(self, instance, seed):
-        """The Ising pair the parent's loader gives (benchmark_beef.load_ising_instance): E_QUBO(x) = s^T J s + h^T s - sum J + sum h
+        """The Ising pair the paper's runs used: E_QUBO(x) = s^T J s + h^T s - sum J + sum h
         with s = 2x - 1; a Max-Cut graph has J = w / 2 on both halves and h = 0, a generated QUBO J = Q / 4, h = (h + rowsum Q) / 2."""
         import torch
         Q, h = instances.matrix(instance.pool, instance.name)

@@ -1,8 +1,7 @@
-"""Gate of the numbers printed in the paper's text (design note 26): each computed from stored results and written as printed.
+"""Gate of the numbers printed in the paper's text: each computed from stored results and written as printed.
 
     .venv/bin/python tests/gates/gate_paper_numbers.py [--list FILE]     --list: also write the list as markdown
 
-That the printed strings stand where the list says is checked against the paper's sources by migration/gates/gate_paper_text.py.
 Not here: the numbers of the objectives study (gate_objectives)."""
 import argparse
 import json

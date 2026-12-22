@@ -1,10 +1,9 @@
-"""Gate 4 of Part 3 (design note 7): the predictors' weights from the converted models, exact, every validation and test instance.
+"""Gate of the predictors' weights from the converted models, exact, every validation and test instance.
 
     .venv/bin/python tests/gates/gate_weights.py [--split validation|test]
 
 Forest top 15 (renormalised) and NearestNeighbours (k = 7) = data/processed/planner_inputs/weights_{valid,test}.npz, whole matrices,
-and the training instances' order. The predicted profiles are checked against the original code by migration/gates/performance_gate.py,
-and through the plans by gates B and C.
+and the training instances' order. The predicted profiles are checked through the plans, by gates B and C.
 """
 import argparse
 import sys

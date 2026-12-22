@@ -1,4 +1,4 @@
-"""The rows a timing model is fitted on (design note 17): per configuration, the measured set-up F and time per iteration s of
+"""The rows a timing model is fitted on: per configuration, the measured set-up F and time per iteration s of
 every (instance, encoding) of the measurement runs that a data set description (datasets/timing_*.json) names, with the sizes
 and the encoding as measured, the instance's split, and the instance features of a named feature set.
 
@@ -22,7 +22,6 @@ from ... import paths
 from ...data.tables import read_exact
 from ...prediction.timing.run_inputs import run_features
 
-# To merge into paths.py (design note 17, "To merge").
 SPLITS_MAXCUT = paths.SPLITS_MAXCUT          # {train,valid,test}.txt, duplicate_graphs.csv
 SPLITS_GENERATED = paths.SPLITS_GENERATED   # {train,valid,test}.txt
 

@@ -1,4 +1,4 @@
-"""The method of Módos et al. 2016 adapted to one common deadline (paper, App. C.2 `app:modos`; design note 18): pairs by finishing
+"""The method of Módos et al. 2016 adapted to one common deadline (paper, App. C.2 `app:modos`): pairs by finishing
 time (`pairs_by_time`), then one common quality level for all jobs, then the spare time shared on the fixed pairs.
 
 The paper's reading (the run's `within:share`): full quality is the best predicted value within B', and the common level is the

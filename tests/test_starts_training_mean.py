@@ -1,4 +1,4 @@
-"""The local search's other starts and the training mean's predictions on constructed inputs (design note 15)."""
+"""The local search's other starts and the training mean's predictions on constructed inputs."""
 import sys
 import tempfile
 import unittest

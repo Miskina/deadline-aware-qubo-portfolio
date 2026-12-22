@@ -1,4 +1,4 @@
-"""Bootstrap draws of the LW mean of paired differences (inventory §0 FAM, INST, BSH, BWL; design note 14, §3). Plain: any
+"""Bootstrap draws of the LW mean of paired differences. Plain: any
 generator, any number of draws, groups enumerated in sorted order (independent of the order of the rows). Each function returns
 the draws (one statistic per replicate) so that an interval (`interval`) and a one-sided p-value (inference.py) come from the
 same draws. bootstrap_as_run.py reuses the arithmetic below with the original scripts' enumeration and generator use.
@@ -95,7 +95,7 @@ def shared_batch_draws(d: pd.Series, sizes: dict[str, int], layouts: Sequence[st
 
 def within_layout_draws(differences: Sequence[np.ndarray], rng: np.random.Generator, rounds: int = ROUNDS) -> np.ndarray:
     """BWL: each layout's observations resampled independently (one draw matrix per layout, in the given order), the layout
-    means averaged. Narrower than BSH where layouts share batches (code review 04 F3)."""
+    means averaged. Narrower than BSH where layouts share batches."""
     return np.asarray(sum(e[rng.integers(0, len(e), (rounds, len(e)))].mean(1) for e in differences) / len(differences))
 
 

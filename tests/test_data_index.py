@@ -64,7 +64,7 @@ class TestListing(IndexCase):
         self.assertEqual([i for i, _ in index.unit_files("raw/linked")], ["deep/y.npy", "x.npy"])
 
     def test_a_link_beyond_a_followed_link_is_not(self):
-        # the parent's own links (a cache folder linked from inside a unit) must not be walked
+        # links of the folder linked to (a cache folder linked from inside a unit) must not be walked
         outside, cache = self.root / "parent" / "state", self.root / "parent" / "cache"
         self.put("config.json", b"{}", outside)
         self.put("big.npz", b"0" * 100, cache)

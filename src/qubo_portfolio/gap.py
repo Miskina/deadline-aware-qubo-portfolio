@@ -3,7 +3,7 @@
 
 The gap of an energy E on instance P is g = (E - L_Q) / C_Q, with L_Q the trivial lower bound (the sum of the negative
 coefficients) and C_Q the sum of the absolute coefficients, both read from data/processed/bounds/{mqlib,generated}.csv, the only
-bounds of this repository (docs/DATA.md, "Bounds"). An energy below L_Q by rounding only (at most 1e-6 |L_Q|) has gap 0.
+bounds of this repository. An energy below L_Q by rounding only (at most 1e-6 |L_Q|) has gap 0.
 
 The reported loss of a job with gap g is 100 (g - g*) / (g_rand - g*) %: g* the lowest gap of any stored run of any algorithm on
 the instance (start states included), g_rand the gap of the mean energy of a uniformly random assignment. A batch loses what its

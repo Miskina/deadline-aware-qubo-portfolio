@@ -1,4 +1,4 @@
-"""Gate of an experiment run as a workflow (design note 29): only files are compared, nothing is planned and no experiment is imported.
+"""Gate of an experiment run as a workflow: only files are compared, nothing is planned and no experiment is imported.
 
     python tests/gates/gate_experiment.py objectives results/stored results/paper_quick
 

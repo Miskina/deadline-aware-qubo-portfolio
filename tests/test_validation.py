@@ -1,4 +1,4 @@
-"""Results that lack something, or were made on other jobs, are refused (design note 30)."""
+"""Results that lack something, or were made on other jobs, are refused."""
 import unittest
 
 import numpy as np

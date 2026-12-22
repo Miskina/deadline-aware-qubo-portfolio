@@ -1,4 +1,4 @@
-"""Unit tests of the pairs-first baselines (design note 18) on constructed batches (no data)."""
+"""Unit tests of the pairs-first baselines on constructed batches (no data)."""
 import itertools
 import sys
 import unittest

@@ -1,5 +1,5 @@
 """The series the paper's figures show, in the format of the submission's minimal data set. Figures 8, 9 and 11 are gated with the
-statistics and the reachable best (design notes 14 and 20); here are Figure 1 (a batch and its plan), Figure 2 (a trace and
+statistics and the reachable best; here are Figure 1 (a batch and its plan), Figure 2 (a trace and
 the measured profile, job loss) and Figure 10 (calls per job)."""
 from __future__ import annotations
 

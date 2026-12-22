@@ -1,7 +1,7 @@
-# Verification of the data the paper rests on (docs/design/03_verify.md): one script per claim in verify/, reports in
+# Verification of the data the paper rests on: one script per claim in verify/, reports in
 # data/results/verify/. Reads data only (no device); not in the default target. A failed check keeps its log and fails the rule.
 
-rule verify_profile_grids:   # every stored profile's grid follows the paper's rule (design note 8); tabu re-selected from its long runs
+rule verify_profile_grids:   # every stored profile's grid follows the paper's rule; tabu re-selected from its long runs
     input:
         script="verify/profile_grids.py",
         code=["src/qubo_portfolio/measure/profile_builder.py", "src/qubo_portfolio/measure/paper_rule.py",

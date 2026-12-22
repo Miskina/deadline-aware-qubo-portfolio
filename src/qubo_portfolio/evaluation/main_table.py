@@ -1,4 +1,4 @@
-"""The paper's main table (design note 23): the mean reported loss of six methods per deadline, every layout weighted the same, and
+"""The paper's main table: the mean reported loss of six methods per deadline, every layout weighted the same, and
 each method's paired difference to the chosen one."""
 from __future__ import annotations
 

@@ -1,4 +1,4 @@
-"""Gate of the live readings (design note 25), both live runs (16 Dec: four methods, devices started at the charged decision time;
+"""Gate of the live readings, both live runs (16 Dec: four methods, devices started at the charged decision time;
 17 Dec: the chosen policy, the decision inside) and both splits, exact unless said otherwise.
 
     .venv/bin/python tests/gates/gate_live.py

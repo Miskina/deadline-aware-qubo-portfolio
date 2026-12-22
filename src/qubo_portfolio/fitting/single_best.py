@@ -1,5 +1,5 @@
 """Validation. Picking the single best solver (paper, Sec. 6 and Table "ladder"): per layout and deadline the single-algorithm queue
-with the lowest mean batch loss, as `scheduling_paper/v2/tools/sim_numbers.py` did."""
+with the lowest mean batch loss, as for the paper."""
 from collections.abc import Mapping, Sequence
 
 import numpy as np

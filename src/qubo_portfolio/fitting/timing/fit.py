@@ -1,4 +1,4 @@
-"""Training set. Fitting one configuration's timing model (design note 17): per target t in {F, s}, a base and a LightGBM correction fitted on
+"""Training set. Fitting one configuration's timing model: per target t in {F, s}, a base and a LightGBM correction fitted on
 log(t measured) - base with the run's fixed settings (paper, Sec. 4.1).
 
 Bases: `given` (SA's layout model, frozen: its parameters are read from a base.json), `linear_runs` (a + b n + c nnz | a + b n +

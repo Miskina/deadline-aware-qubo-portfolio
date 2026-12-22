@@ -1,4 +1,4 @@
-# Models (Part 3, design note 17): the timing models refitted from the measurement runs of datasets/timing_*.json, into a new
+# Models: the timing models refitted from the measurement runs of datasets/timing_*.json, into a new
 # folder per date. Never in the default target; never writes into data/processed/models/timing/ (the stored models).
 #   snakemake timing_models_gate_2026-12-21 ...  or the file targets below
 import glob

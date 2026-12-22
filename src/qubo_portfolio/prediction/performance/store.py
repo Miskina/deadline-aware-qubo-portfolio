@@ -1,5 +1,5 @@
 """The stored performance models and their inputs: processed/models/performance/ (paths.PERFORMANCE_MODELS; standardiser.json,
-train.txt, forest.npz, knn.npz, written once by migration/convert_models.py) and the QUBO feature tables
+train.txt, forest.npz, knn.npz, converted once from the paper's fitted models) and the QUBO feature tables
 processed/features/qubo/{mqlib,generated}.csv."""
 import json
 from collections.abc import Sequence

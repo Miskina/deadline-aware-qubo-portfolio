@@ -1,4 +1,4 @@
-"""Gates 1-3 of Part 3 (design note 7): timing prediction from the converted models against the run's stored files, exact.
+"""Gate of the call times: timing prediction from the converted models against the run's stored files, exact.
 
     .venv/bin/python tests/gates/gate_timing.py [--split validation|test]
 

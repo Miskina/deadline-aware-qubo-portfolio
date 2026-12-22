@@ -1,19 +1,18 @@
-"""The paper's rule for a profile's grid of iteration counts (design note 8, part 1): three passes for SA, bSB, dSB and dSB on the
+"""The paper's rule for a profile's grid of iteration counts: three passes for SA, bSB, dSB and dSB on the
 FPGA, one selection for tabu. Every value compared is 1e3 x the 11th-lowest gap of the 1,024 runs with the trivial bound (gap.py),
 so every tolerance is in units of 1e-3 of C_Q.
 
 1. Base grid up to L - 1 = ceil(n (1 + ln(1 + n density))), the length of a full-length run (a size rule, no time). Candidates
    round((L - 1) / 1.1^k) and 1; measured first: every 8th exponent k (and 1); then refinement with the base tolerance
-   (SA 0.05: its cluster run; bSB, dSB, dSB/FPGA 0.1). Parent: experiments/budget_sized/{run,supek_sa,fpga_gen}.py, budget_grid.py.
+   (SA 0.05: its cluster run; bSB, dSB, dSB/FPGA 0.1).
 2. Jump to a predicted 2 s count (29 Nov). Only if the curve still improves at its end (end_drop > 0.1) and the count N_max that
    a predicted 2 s call affords lies past it: candidates L - 1 and min(round((L - 1) 1.1^k), N_max), N_max measured first, then
    refinement between the two (tolerance 0.1). N_max = max over the configurations reading the set of floor((2000 - F_hat) /
-   s_hat), timing models of 23 Nov, stored as a table (`jump_counts`). Parent: experiments/curve_extension/extend.py at commit
-   c21243e, lines 88-140.
+   s_hat), timing models of 23 Nov, stored as a table (`jump_counts`).
 3. Doublings to 5 s (14 Dec). Only if the curve still improves at its end: candidates round(N_end 1.1^k) (rounding duplicates
    moved up by one); the 7th next (one doubling) while its measured call fits 5 s and it gains more than 0.1 over the previous
    one; a doubling that does not fit is replaced by the largest candidate before it that fits (bisection); then refinement of the
-   new stretch (tolerance 0.1). Parent: experiments/curve_extension/extend_lib.py extend_while_improving.
+   new stretch (tolerance 0.1).
 
 Which instances got which passes (the record of the stored profiles):
 - the 4,034 instances of the quality build of 23 Nov: base, jump, doublings (the only ones with a predicted 2 s count);

@@ -1,7 +1,7 @@
-"""REPRODUCTION ONLY (design note 7, decisions 4 and 5; DEPARTURES A1-A3, A6): the timing models' inputs AS THE PAPER'S RUN BUILT
+"""REPRODUCTION ONLY: the timing models' inputs AS THE PAPER'S RUN BUILT
 THEM, from outside tables (MQLib's info file for n and m, whose edge count includes zero-weight edges; the 72 MQLib graph
 metrics; hot_share; the FPGA's streamed work). They exist only to reproduce the stored predictions; the rerun replaces them with
-sizes and features computed from the QUBO by this repository's own code (PLAN.md, ground rule 7)."""
+sizes and features computed from the QUBO by this repository's own code."""
 from collections.abc import Mapping, Sequence
 from pathlib import Path
 
@@ -47,7 +47,7 @@ def run_features(names: Sequence[str], pools: Sequence[str], data: Path = paths.
         f = f.join(x.set_index("key"))
     keys = [f"{p}:{x}" for x, p in zip(names, pools)]
     out = f.reindex(keys).reset_index(drop=True)
-    out.attrs["feature_set"] = "run_graph_metrics"   # the name the timing models' manifests record (design note 17)
+    out.attrs["feature_set"] = "run_graph_metrics"   # the name the timing models' manifests record
     return out
 
 

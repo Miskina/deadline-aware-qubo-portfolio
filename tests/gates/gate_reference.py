@@ -1,4 +1,4 @@
-"""Gate of the reachable-best reference (design note 20, §1).
+"""Gate of the reachable-best reference.
 
     .venv/bin/python tests/gates/gate_reference.py [--split validation|test] [--limit K]
 

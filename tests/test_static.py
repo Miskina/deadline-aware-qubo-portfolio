@@ -1,4 +1,4 @@
-"""The static time-shared portfolio and its tuning (design note 19) on constructed batches: the calls and shares of both patterns,
+"""The static time-shared portfolio and its tuning on constructed batches: the calls and shares of both patterns,
 the cap, more jobs than devices, the tie rule, the drawn batches."""
 import unittest
 

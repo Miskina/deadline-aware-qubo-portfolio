@@ -43,9 +43,9 @@ def independent_first_available(scores: np.ndarray, order: Sequence[int]) -> lis
 
 class JobByJob(Planner):
     """Job by job on the ranks of the point values at B' among all the portfolio's configurations (`rank_costs`, then the layout's
-    mask, as run). Order: more couplings first (`couplings`; the run took m from MQLib's info file, zero-weight edges included:
-    DEPARTURES A1), or without couplings the seeded hash order (`instance_order`). Each job one call, the longest that fits B'
-    (at most its own profile's end under `own_length_cap`, as run: F1). Planned: the largest point value of the chosen pairs."""
+    mask, as run). Order: more couplings first (`couplings`; the run took m from MQLib's info file, zero-weight edges
+    included), or without couplings the seeded hash order (`instance_order`). Each job one call, the longest that fits B'
+    (at most its own profile's end under `own_length_cap`, as run). Planned: the largest point value of the chosen pairs."""
 
     def __init__(self, couplings: Mapping[str, int] | None = None, own_end: OwnEnd | None = None, own_length_cap: bool = True,
                  seed: int = SEED) -> None:
