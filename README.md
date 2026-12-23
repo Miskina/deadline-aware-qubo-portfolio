@@ -28,7 +28,8 @@ uv sync
 .venv/bin/python scripts/reproduce.py conclusions     # one of them
 .venv/bin/python scripts/reproduce.py from-stored     # the first group below, about 15 minutes
 .venv/bin/python scripts/reproduce.py recomputed      # the second group, 2-3 hours
-.venv/bin/python scripts/reproduce.py everything      # both
+.venv/bin/python scripts/reproduce.py training        --cores 8   # the predictors trained again, about 30 minutes
+.venv/bin/python scripts/reproduce.py everything      # all of it
 ```
 
 Each prints its result and ends with `the same as the paper` or `NOT the same as the paper`.
@@ -53,6 +54,9 @@ Each prints its result and ends with `the same as the paper` or `NOT the same as
 | `larger-batches` | twice as many jobs as devices |
 | `best-possible` | the best plan possible with perfect knowledge |
 
+**`training`: does training the predictors again give the stored ones?** The search for their hyperparameters is repeated with every trial, then the forest and
+the kNN are trained. The new models go to `results/paper_full/models/`; the items above keep using the stored ones.
+
 What was printed is kept in `workflow/logs/`; `several-calls` also writes its tables and the loss
 of every batch and job to `results/paper_quick/objectives/`. Behind the script is a Snakemake workflow (`workflow/`), which recomputes only what is out of date.
 
@@ -71,7 +75,7 @@ It is a clean reimplementation of the code behind the paper. _Reproduced_ means 
 | part                                                                                                        | state                                                                   |
 | ----------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
 | data layer: index of the measured data, data set descriptions, profile reader, bounds and the reported loss | reproduced                                                              |
-| prediction: call times and margins, neighbour weights (forest, kNN), predicted profiles, training mean      | reproduced from the stored models; the timing models also refit exactly |
+| prediction: call times and margins, neighbour weights (forest, kNN), predicted profiles, training mean      | reproduced; the models trained again are the stored ones                |
 | scheduling: water-filling, the local search and its starts, launch order                                    | reproduced                                                              |
 | simulation of a schedule on stored profiles and measured call times                                         | reproduced                                                              |
 | baselines: one-call rules, pairs first, single-algorithm queues, static portfolio                           | reproduced                                                              |
@@ -81,7 +85,7 @@ It is a clean reimplementation of the code behind the paper. _Reproduced_ means 
 | other planning objectives                                                                                   | reproduced (the paper's variant)                                        |
 | the paper's tables, the data of its figures, 117 numbers of its text                                        | reproduced from the stored results                                      |
 | measurement: profile builder                                                                                | written; the FPGA and saving profiles are open                          |
-| refit of the performance models; call timing, feature extraction and live execution on the devices          | open                                                                    |
+| call timing, feature extraction and live execution on the devices                                           | open                                                                    |
 
 ## Layout
 

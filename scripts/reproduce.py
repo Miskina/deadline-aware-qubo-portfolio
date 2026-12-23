@@ -4,6 +4,7 @@
     .venv/bin/python scripts/reproduce.py conclusions       one of them, by name (or several)
     .venv/bin/python scripts/reproduce.py from-stored       do the paper's tables, figures, numbers and conclusions follow from its stored results?
     .venv/bin/python scripts/reproduce.py recomputed        does planning and simulating every batch again give those stored results?
+    .venv/bin/python scripts/reproduce.py training          does training the predictors again give the stored ones?
     .venv/bin/python scripts/reproduce.py everything        all of it
 
 Each prints its result and whether it is the same as the paper's. A result that is there already and up to date is shown again, not
@@ -112,6 +113,14 @@ ITEMS = {
             "gate_static",
         ),
     ),
+    "training": Item(
+        "the predictors trained again: their hyperparameters searched, the forest and the kNN fitted",
+        "trained on the stored profiles (the time is with --cores 8)",
+        30,
+        ("gate_performance_fit",),
+        more="the trained models: results/paper_full/models/",
+        redo=("performance_tuning",),
+    ),
     "parts": Item(
         "the parts underneath: predicted times and profiles, execution, losses",
         "computed again",
@@ -137,7 +146,7 @@ GROUPS = {  # name: what it answers, its items
         ("parts", "planners", "several-calls", "larger-batches", "best-possible"),
     ),
 }
-GROUPS["everything"] = ("both", tuple(x for _, items in GROUPS.values() for x in items))
+GROUPS["everything"] = ("both, and the training", (*(x for _, items in GROUPS.values() for x in items), "training"))
 
 
 def overview() -> None:

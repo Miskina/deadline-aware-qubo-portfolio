@@ -37,7 +37,7 @@ def main():
 
     st, train = pf.load_standardiser(), pf.load_train()
     master = datasets.instances()
-    forest, knn = pf.Forest(), pf.NearestNeighbours()
+    forest, knn = pf.Forest.load(), pf.NearestNeighbours.load()
     for split in args.split or list(common.SPLITS):
         t0 = time.perf_counter()
         z = np.load(paths.PROCESSED / f"planner_inputs/weights_{common.SPLITS[split]}.npz")

@@ -4,7 +4,7 @@ import unittest
 import numpy as np
 import pandas as pd
 
-from qubo_portfolio.evaluation.conclusions import claims, spread, tests
+from qubo_portfolio.evaluation.conclusions import claims, report, spread, tests
 from qubo_portfolio.evaluation.statistics import weighting
 
 LAYOUTS = {"cpu_gpu": 2, "cpu_gpu_strix": 3, "cpu_gpu_strix_fpga": 4}
@@ -123,11 +123,16 @@ class Spread(unittest.TestCase):
 
 
 class Claimed(unittest.TestCase):
-    def test_only_the_claimed_deadlines_count(self):
-        table = pd.DataFrame({"passes": [False, True, True, True, True]}, index=pd.Index(DEADLINES))
-        self.assertTrue(claims.Comparison("x", table, DEADLINES[1:]).passes)
-        self.assertFalse(claims.Comparison("x", table).passes)
-        self.assertFalse(claims.Comparison("x", table.iloc[1:]).passes)
+    def test_the_report_names_the_claimed_deadlines(self):
+        table = pd.DataFrame({"mean": 1., "low": 0., "high": 2., "p": .5, "p_alone": .5, "passes": [False, True, True, True, False], "against": [False] * 4 + [True]}, index=pd.Index(DEADLINES, name="deadline_ms"))
+
+        def label(c):
+            return report.text([claims.Conclusion("t", [], [c])]).split("[")[1].split("]")[0]
+        self.assertEqual(label(claims.Comparison("x", table)), "supported at 1, 2, 3 s; unclear at 0.5 s; against at 5 s")
+        self.assertEqual(label(claims.Comparison("x", table, DEADLINES[1:4])), "supported at 1, 2, 3 s")
+        self.assertEqual(label(claims.Comparison("x", table.assign(passes=True, against=False))), "supported at every deadline")
+        with self.assertRaises(KeyError):
+            label(claims.Comparison("x", table.iloc[1:]))
 
 
 if __name__ == "__main__":

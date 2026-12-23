@@ -7,11 +7,12 @@ profiles."""
 import json
 from concurrent.futures import ProcessPoolExecutor
 from multiprocessing import get_context
+from pathlib import Path
 from typing import Any
 
 import numpy as np
 
-from ... import gap
+from ... import gap, paths
 from ...data import datasets, portfolio, profiles
 from ...data.tables import read_exact
 from ...execution.simulate import Measured
@@ -26,10 +27,11 @@ WORKERS = 4
 
 
 class StoredRun:
-    """The stored run of one split: its instances, batches, timing (planned: lgbm_huber, measured: M), margins and B'."""
+    """The stored run of one split: its instances, batches, timing (planned: lgbm_huber, measured: M), margins and B'. `models`: the
+    folder of the models to plan with (timing/ and performance/)."""
 
-    def __init__(self, split: str) -> None:
-        self.split, self.tag = split, SPLITS[split]
+    def __init__(self, split: str, models: Path = paths.MODELS) -> None:
+        self.split, self.tag, self.models = split, SPLITS[split], models
         p = json.loads((RUN / "protocol.json").read_text())
         self.budgets = p["budgets_ms"]
         self.configurations = list(portfolio.configurations())
@@ -37,14 +39,14 @@ class StoredRun:
             raise SystemExit("the portfolio's configuration order is not the run's")
         self.profile_set = {c: s for c, (s, _) in portfolio.configurations().items()}
         self.layouts = portfolio.layouts()
-        models = timing.load_models()
-        self.margins = timing.margin_table(timing.load_margins(), self.configurations)
+        call_times = timing.load_models(models / "timing")
+        self.margins = timing.margin_table(timing.load_margins(models / "timing"), self.configurations)
         self.granularity = portfolio.granularity()
         self.names = (RUN / split / "instances.txt").read_text().split()
         self.position = {n: i for i, n in enumerate(self.names)}
         master = datasets.instances()
         self.pool = {n: master[n]["pool"] for n in self.names}
-        self.F_hat, self.s_hat = timing.run_predict(models, self.configurations, self.names, [self.pool[n] for n in self.names])
+        self.F_hat, self.s_hat = timing.run_predict(call_times, self.configurations, self.names, [self.pool[n] for n in self.names])
         self.F, self.s = self._timing(read_exact(RUN / split / "estimates/estimates.csv"), "M")   # measured
         plan: Any = read_exact(RUN / "batch_plan.csv")
         plan = plan[plan.split == self.tag].sort_values(["k", "batch", "position"])
@@ -74,7 +76,7 @@ class StoredRun:
         return Measured(self.F[rows], self.s[rows])
 
 
-WEIGHTING = {"et_q_plain": (performance.Forest, performance.FOREST_TOP), "knn_euclid": (performance.NearestNeighbours, None)}
+WEIGHTING = {"et_q_plain": (performance.Forest.load, performance.FOREST_TOP), "knn_euclid": (performance.NearestNeighbours.load, None)}
 
 
 def predictions(run, models=tuple(WEIGHTING), uniform_weights=False, workers=WORKERS):
@@ -83,11 +85,12 @@ def predictions(run, models=tuple(WEIGHTING), uniform_weights=False, workers=WOR
     (`performance.training_mean.training_mean`: water-filling's values and the local search's one possible profile); with uniform_weights
     the uniform weighting through `performance.predict` (TrainingMean), the run's point values of the one-call baselines
     (`arrival_predict`), which is not water-filling's training mean."""
-    train = performance.load_train()
+    root = run.models / "performance"
+    train = performance.load_train(root)
     training = performance.TrainingProfiles.load(train, workers=workers)
     for s in sorted(set(run.profile_set.values())):
         training.slopes(s)
-    weighting = {m: (w(), k) for m, (w, k) in WEIGHTING.items()}
+    weighting = {m: (w(root), k) for m, (w, k) in WEIGHTING.items()}
     if uniform_weights:
         weighting["best_single"] = (performance.TrainingMean(len(train)), None)
     x = None
@@ -97,7 +100,7 @@ def predictions(run, models=tuple(WEIGHTING), uniform_weights=False, workers=WOR
             out[m] = training_mean(training, run.profile_set)
             continue
         if x is None:
-            x = performance.load_standardiser()(performance.quality_features(run.names, [run.pool[n] for n in run.names]))
+            x = performance.load_standardiser(root)(performance.quality_features(run.names, [run.pool[n] for n in run.names]))
         w, k = weighting[m]
         out[m] = performance.predict(w, x, run.names, training, run.profile_set, k)
     return out

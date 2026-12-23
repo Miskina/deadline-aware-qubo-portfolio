@@ -26,6 +26,13 @@ class Standardiser:
     mean: np.ndarray
     std: np.ndarray
 
+    @classmethod
+    def fit(cls, features: pd.DataFrame) -> "Standardiser":
+        """The mean and standard deviation (ddof 1) of every column that varies; a constant column is dropped."""
+        sd = features.std()
+        kept = features[list(sd.index[sd > 0])]
+        return cls(tuple(kept.columns), kept.mean().to_numpy(), kept.std().to_numpy())
+
     def __call__(self, features: pd.DataFrame) -> np.ndarray:
         """(rows, columns) z-scores of a DataFrame of features."""
         return ((features[list(self.columns)].to_numpy(float) - self.mean) / self.std)
@@ -38,11 +45,19 @@ class Weighting(Protocol):
 class Forest(Weighting):
     """Leaf co-membership of an extra-trees forest stored as arrays: per tree the training instances' leaves and in-bag counts."""
 
-    def __init__(self, root: Path = paths.PERFORMANCE_MODELS) -> None:
-        z = np.load(root / "forest.npz")
-        self.feature, self.threshold = z["feature"].astype(np.int64), z["threshold"]
-        self.left, self.right, self.offsets = z["left"].astype(np.int64), z["right"].astype(np.int64), z["offsets"]
-        self.train_leaves, self.counts = z["train_leaves"], z["counts"]
+    def __init__(self, feature: np.ndarray, threshold: np.ndarray, left: np.ndarray, right: np.ndarray, offsets: np.ndarray,
+                 train_leaves: np.ndarray, counts: np.ndarray) -> None:
+        self.feature, self.threshold = feature.astype(np.int64), threshold
+        self.left, self.right, self.offsets = left.astype(np.int64), right.astype(np.int64), offsets
+        self.train_leaves, self.counts = train_leaves, counts
+
+    @classmethod
+    def load(cls, root: Path = paths.PERFORMANCE_MODELS) -> "Forest":
+        return cls(**np.load(root / "forest.npz"))
+
+    def save(self, root: Path) -> None:
+        np.savez(root / "forest.npz", feature=self.feature.astype(np.int32), threshold=self.threshold, left=self.left.astype(np.int32),
+                            right=self.right.astype(np.int32), offsets=self.offsets, train_leaves=self.train_leaves, counts=self.counts)
 
     def tree(self, t: int) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
         a, b = self.offsets[t], self.offsets[t + 1]
@@ -75,9 +90,15 @@ class Forest(Weighting):
 class NearestNeighbours(Weighting):
     """1 / k on the k nearest training instances (squared Euclidean distance; ties to the earlier training instance)."""
 
-    def __init__(self, root: Path = paths.PERFORMANCE_MODELS) -> None:
-        z = np.load(root / "knn.npz")
-        self.train_features, self.k = z["train_features"], int(z["k"])
+    def __init__(self, train_features: np.ndarray, k: int) -> None:
+        self.train_features, self.k = train_features, int(k)
+
+    @classmethod
+    def load(cls, root: Path = paths.PERFORMANCE_MODELS) -> "NearestNeighbours":
+        return cls(**np.load(root / "knn.npz"))
+
+    def save(self, root: Path) -> None:
+        np.savez(root / "knn.npz", train_features=self.train_features, k=np.int64(self.k))
 
     def weights(self, x: np.ndarray) -> np.ndarray:
         z = self.train_features

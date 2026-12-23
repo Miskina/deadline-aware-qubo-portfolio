@@ -20,8 +20,7 @@ from ..prediction.performance import TrainingProfiles, load_train
 from ..scheduling.baselines.static import Recipe, StaticPortfolio, recipes
 from ..scheduling.problem import Batch
 from ..scheduling.sequencing import LaunchOrder
-from .timing import training_data
-from .timing.fit import RUN_FITS
+from . import call_times
 
 COLUMNS = ["layout", "budget_ms", "recipe", "batch", "loss"]
 CELL = ["layout", "budget_ms"]
@@ -74,13 +73,7 @@ def load_run_jobs(workers: int = 4) -> TrainingJobs:
     names, configurations = load_train(), list(portfolio.configurations())
     master = datasets.instances()
     pools = [master[n]["pool"] for n in names]
-    F_hat, s_hat = timing.run_predict(timing.load_models(), configurations, names, pools)
-    F, s = np.full_like(F_hat, np.nan), np.full_like(s_hat, np.nan)
-    for fit in RUN_FITS:
-        rows = training_data.training_rows(fit.description, fit.measured_as, "train", fit.steps, production_only=True)
-        rows = rows.set_index("instance", verify_integrity=True).loc[list(names)]
-        c = configurations.index(fit.configuration)
-        F[:, c], s[:, c] = rows.F_ms.to_numpy(float), rows.s_ms.to_numpy(float)
+    F_hat, s_hat, F, s = call_times.of_training(names, pools, configurations)
     with ProcessPoolExecutor(workers) as ex:
         references = np.array(list(ex.map(_references, list(zip(pools, names)), chunksize=16)))
     return TrainingJobs(tuple(names), tuple(configurations), F_hat, s_hat, F, s,

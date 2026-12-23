@@ -14,11 +14,23 @@ def _verdict(ok: bool, yes: str, no: str) -> str:
     return yes if ok else no
 
 
+def _at_deadlines(c: Comparison) -> str:
+    """What the claimed deadlines say, e.g. "supported at 5 s; unclear at 0.5, 1, 2, 3 s"."""
+    verdicts = c.verdicts()
+    v = {B: verdicts[B] for B in c.claimed}
+    if set(v.values()) == {"supports"} and len(v) == len(c.table):
+        return "supported at every deadline"
+    named = {"supports": "supported", "unclear": "unclear", "against": "against"}
+    at = {word: ", ".join(f"{B / 1000:g}" for B, found in v.items() if found == verdict) for verdict, word in named.items()}
+    return "; ".join(f"{word} at {deadlines} s" for word, deadlines in at.items() if deadlines)
+
+
 def _comparison(c: Comparison) -> list[str]:
-    out = [f"  [{_verdict(c.passes, 'passes', 'DOES NOT PASS')}] {c.text}"]
+    verdicts = c.verdicts()
+    out = [f"  [{_at_deadlines(c)}] {c.text}"]
     for B, r in c.table.iterrows():
         note = "" if B in c.claimed else "   (not counted)"
-        out.append(f"      {int(str(B)) / 1000:>3g} s  {r['mean']:+.4f}  [{r.low:+.4f}, {r.high:+.4f}]   p {'< 0.0001' if r.p < 1e-4 else f'= {r.p:.4f}'}  {_verdict(bool(r.passes), 'yes', 'no')}{note}")
+        out.append(f"      {int(str(B)) / 1000:>3g} s  {r['mean']:+.4f}  [{r.low:+.4f}, {r.high:+.4f}]   p {'< 0.0001' if r.p < 1e-4 else f'= {r.p:.4f}'}  {verdicts[int(str(B))]}{note}")
     return out
 
 

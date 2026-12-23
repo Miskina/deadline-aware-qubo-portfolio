@@ -36,7 +36,7 @@ class ForestAndNeighbours(unittest.TestCase):
         # four training instances: their leaves in each tree
         self.leaves = [[1, 1, 3, 4], [1, 2, 2, 2]]
         write_forest(self.dir, [t0, t1], self.leaves)
-        self.forest = pf.Forest(self.dir)
+        self.forest = pf.Forest.load(self.dir)
 
     def test_routing(self):
         x = np.array([[0.0, 5.0], [0.5, 5.0], [0.6, -2.0], [0.6, -1.0], [0.6, 0.5]])
@@ -61,12 +61,12 @@ class ForestAndNeighbours(unittest.TestCase):
 
     def test_counts_weight_the_shares(self):
         write_forest(self.dir, [([0, -2, -2], [0.0, -2, -2], [1, -1, -1], [2, -1, -1])], [[1, 1, 2]], counts=[[3, 1, 1]])
-        np.testing.assert_allclose(pf.Forest(self.dir).weights(np.array([[-1.0]])), [[0.75, 0.25, 0.0]])
+        np.testing.assert_allclose(pf.Forest.load(self.dir).weights(np.array([[-1.0]])), [[0.75, 0.25, 0.0]])
 
     def test_knn(self):
         z = np.array([[0.0, 0.0], [1.0, 0.0], [0.0, 2.0], [-1.0, 0.0], [5.0, 5.0]])
         np.savez(self.dir / "knn.npz", train_features=z, k=np.int64(2))
-        W = pf.NearestNeighbours(self.dir).weights(np.array([[0.1, 0.0], [0.0, 0.0]]))
+        W = pf.NearestNeighbours.load(self.dir).weights(np.array([[0.1, 0.0], [0.0, 0.0]]))
         np.testing.assert_array_equal(W[0], [0.5, 0.5, 0, 0, 0])
         np.testing.assert_array_equal(W[1], [0.5, 0.5, 0, 0, 0])   # 1 and 3 tie at distance 1: the earlier wins
 

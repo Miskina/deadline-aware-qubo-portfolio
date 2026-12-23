@@ -27,12 +27,13 @@ ORIGINAL = REPO / "data" / "ORIGINAL.csv"         # released data only: units th
 # Single files and folders.
 PORTFOLIO = PROCESSED / "portfolio.json"                              # configurations, device types, layouts
 BUILD_CONFIG = PROCESSED / "performance_models/build/config.json"     # the run's order of the configurations
-TIMING_MODELS = PROCESSED / "models/timing"                           # <algorithm>/<device>/{F.txt,s.txt,base.json,margins.json}
+MODELS = PROCESSED / "models"                                           # the paper's models; trained again they are in results/<version>/models
+TIMING_MODELS = MODELS / "timing"                                     # <algorithm>/<device>/{F.txt,s.txt,base.json,margins.json}
 TIMING_MANIFESTS = PROCESSED / "models/timing_manifests"   # manifests of the stored (converted) timing models
 SPLITS_MAXCUT = PROCESSED / "splits/mqlib"                 # {train,valid,test}.txt, duplicate_graphs.csv
 SPLITS_GENERATED = PROCESSED / "splits/generated"          # {train,valid,test}.txt
 REFITS = RESULTS / "refit"                                 # refitted models, one folder per fit (never the stored ones)
-PERFORMANCE_MODELS = PROCESSED / "models/performance"                 # forest, kNN, standardiser, training instances
+PERFORMANCE_MODELS = MODELS / "performance"                           # forest, kNN, standardiser, training instances
 BOUNDS = PROCESSED / "bounds"                                         # L_Q and C_Q, one table per pool (layout.path("bounds", pool))
 EXPECTED_ENERGY = BOUNDS / "expected_energy.csv"                       # E_rand of every instance (verify/expected_energy.py)
 FEATURE_TIMES = RAW / "timings/features/hot_share_2026-11-12/medians.csv"   # each instance's feature extraction, ms

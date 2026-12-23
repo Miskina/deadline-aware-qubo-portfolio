@@ -48,9 +48,10 @@ class Reads:
             self._seen.add(path)
             os.write(self._log.fileno(), f"{path}\n".encode())
 
-    def fingerprint(self) -> str:
-        """The code and the data index: what a kept part of a run must have been made with."""
-        return hashlib.sha256((self.code["sha256"] + index.sha256(paths.INDEX)).encode()).hexdigest()
+    def fingerprint(self, *folders: Path) -> str:
+        """The code, the data index and the files of these folders (trained models): what a kept part of a run must have been made with."""
+        files = [index.sha256(p) for f in folders for p in sorted(f.rglob("*")) if p.is_file()]
+        return hashlib.sha256("".join([self.code["sha256"], index.sha256(paths.INDEX), *files]).encode()).hexdigest()
 
     def files(self) -> list[Path]:
         self._log.seek(0)
@@ -113,7 +114,12 @@ def write_files(folder: Path, files: dict[str, str], record: dict[str, Any]) -> 
     folder.mkdir(parents=True)
     for name, content in files.items():
         (folder / name).write_text(content)
-    manifest = {"made": record, "files": {name: index.sha256(folder / name) for name in files}}
+    write_manifest(folder, record)
+
+
+def write_manifest(folder: Path, record: dict[str, Any]) -> None:
+    """The manifest of the files in the folder."""
+    manifest = {"made": record, "files": {p.name: index.sha256(p) for p in sorted(folder.iterdir())}}
     (folder / MANIFEST).write_text(json.dumps(manifest, indent=1) + "\n")
 
 

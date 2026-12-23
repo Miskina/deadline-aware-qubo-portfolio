@@ -1,6 +1,9 @@
 """Plan and simulate every row on every batch.
 
-    python -m experiments.paper.objectives.run results/paper_quick/objectives/validation --workers 4"""
+    python -m experiments.paper.objectives.run results/paper_quick/objectives/validation --workers 4
+    python -m experiments.paper.objectives.run results/paper_full/objectives/validation --models results/paper_full/models
+
+The folder is results/<version>/<experiment>/<split>. Without --models it plans with the paper's stored models."""
 import argparse
 import shutil
 from collections.abc import Iterator
@@ -24,7 +27,6 @@ from qubo_portfolio.scheduling.objectives import StateRule, measures
 from qubo_portfolio.scheduling.problem import Batch, Prediction
 from qubo_portfolio.scheduling.waterfill import WaterFilling, all_pairs, lower_each_device
 
-VERSION = "paper_quick"                         # the stored models; nothing is trained
 FOREST, LOCAL_SEARCH = "et_q_plain", "cp_Et"   # the run's names
 
 
@@ -77,19 +79,20 @@ def plans(run: inputs.StoredRun, prediction: Prediction, times: Times) -> play.P
 def main() -> None:
     a = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     a.add_argument("out", type=Path)
+    a.add_argument("--models", type=Path, default=paths.MODELS, help="the folder with timing/ and performance/")
     a.add_argument("--workers", type=int, default=4)
     a.add_argument("--limit", type=int, help="only the first batches of every cell (a trial, not the study)")
     args = a.parse_args()
-    reads = Reads(setup.HERE)
-    run = inputs.StoredRun(setup.SPLIT)
+    reads, version = Reads(setup.HERE), args.out.resolve().parents[1].name
+    run = inputs.StoredRun(setup.SPLIT, args.models)
     prediction = inputs.predictions(run, (FOREST,), workers=args.workers)[FOREST]
     batches = {play.Setting(*c): b[:args.limit] for c, b in setup.all_batches().items()}
     parts = args.out.with_name(args.out.name + ".parts")
-    outcomes = play.play(plans(run, prediction, Times(run)), batches, run, inputs.Truth(run, args.workers), parts, f"{reads.fingerprint()} {args.limit}", args.workers)
-    b, j, extra = play.tables(outcomes, batches, setup.STUDY, setup.SPLIT, VERSION, stored_run.families(), inputs.references(run.pool, args.workers))
+    outcomes = play.play(plans(run, prediction, Times(run)), batches, run, inputs.Truth(run, args.workers), parts, f"{reads.fingerprint(args.models)} {args.limit}", args.workers)
+    b, j, extra = play.tables(outcomes, batches, setup.STUDY, setup.SPLIT, version, stored_run.families(), inputs.references(run.pool, args.workers))
     made = reads.record(without=parts)
-    write.write(args.out, b, j, Manifest(VERSION, setup.STUDY, "simulated", made["inputs"], {}, [], list(setup.ROWS), sum(map(len, batches.values())), {},
-                                         "planned and simulated here from the stored models, profiles and measured times", made=made), extra)
+    write.write(args.out, b, j, Manifest(version, setup.STUDY, "simulated", made["inputs"], {}, [], list(setup.ROWS), sum(map(len, batches.values())), {},
+                                         f"planned and simulated here from the models in {args.models}, the stored profiles and measured times", made=made), extra)
     shutil.rmtree(parts)
 
 

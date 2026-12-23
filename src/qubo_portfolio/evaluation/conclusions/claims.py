@@ -41,10 +41,6 @@ class Comparison:
         """deadline -> supports, against or unclear."""
         return {int(str(B)): "supports" if r.passes else "against" if r.against else "unclear" for B, r in self.table.iterrows()}
 
-    @property
-    def passes(self) -> bool:
-        return set(self.claimed) <= set(self.table.index[self.table.passes.astype(bool)])
-
 
 @dataclass(frozen=True, eq=False)
 class Conclusion:

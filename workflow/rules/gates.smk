@@ -43,7 +43,7 @@ def gate_inputs(w):
 rule gate:
     input: gate_inputs
     output: "workflow/logs/{gate}.txt"
-    wildcard_constraints: gate="gate_[a-z_]+"
+    wildcard_constraints: gate="|".join(GATES)
     log: "workflow/logs/{gate}.log"
     threads: 4   # the gate's processes; with --cores 8 two gates run at once
     shell: "GATE_WORKERS={threads} {PY} {input[0]} > {log} 2>&1 && cp {log} {output}"

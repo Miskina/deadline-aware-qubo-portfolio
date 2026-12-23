@@ -19,6 +19,11 @@ def load_standardiser(root: Path = paths.PERFORMANCE_MODELS) -> Standardiser:
     return Standardiser(tuple(p["columns"]), np.asarray(p["mean"], float), np.asarray(p["std"], float))
 
 
+def save_standardiser(standardiser: Standardiser, root: Path) -> None:
+    p = dict(columns=list(standardiser.columns), mean=standardiser.mean.tolist(), std=standardiser.std.tolist())
+    (root / "standardiser.json").write_text(json.dumps(p, indent=1) + "\n")
+
+
 def load_train(root: Path = paths.PERFORMANCE_MODELS) -> list[str]:
     """The training instances, in the order of the weights' columns."""
     return (root / "train.txt").read_text().split()
