@@ -1,11 +1,13 @@
 """Gate of the trained performance predictors against the paper's: a fit and a tuning made by this repository, exact.
 
-    .venv/bin/python tests/gates/gate_performance_fit.py FIT TUNING
+    .venv/bin/python tests/gates/gate_performance_fit.py FIT TUNING [FEATURES]
 
 FIT (fitting/performance/fit.py): training instances, standardiser, kNN, every tree and training leaf of the forest = the stored
 models; the weights of every validation and test instance = the stored models' weights.
 TUNING (fitting/performance/tuning.py): the settings of every trial, its regret at every deadline and the choice = the run's
-(performance_models/build/tuning)."""
+(performance_models/build/tuning).
+FEATURES: the features folder they were made from, if not the stored one: the trained models then read it, the stored models the stored
+features."""
 import json
 import sys
 from pathlib import Path
@@ -31,7 +33,7 @@ def check(what: str, same: int, of: int) -> None:
     print(f"  {what:58s} {same:>7d} / {of:<7d}" + ("" if same == of else "  DIFFERENT"))
 
 
-def models(folder: Path) -> None:
+def models(folder: Path, computed: Path | None) -> None:
     print("the trained models")
     files = sorted(f.name for f in paths.PERFORMANCE_MODELS.iterdir())
     check("files, byte for byte", sum((folder / f).read_bytes() == (paths.PERFORMANCE_MODELS / f).read_bytes() for f in files), len(files))
@@ -52,9 +54,10 @@ def models(folder: Path) -> None:
     master = datasets.instances()
     for split, tag in common.SPLITS.items():
         names = [str(x) for x in np.load(paths.PROCESSED / f"planner_inputs/weights_{tag}.npz")["names"]]
-        features = pf.quality_features(names, [master[n]["pool"] for n in names])
+        pools = [master[n]["pool"] for n in names]
+        ours, theirs = (pf.quality_features(names, pools, features=f) for f in (computed, None))
         for what, a, b in (("forest", forest, stored), ("kNN", knn, stored_knn)):
-            check(f"{split}: instances with the {what}'s weights equal", int((a.weights(new(features)) == b.weights(old(features))).all(axis=1).sum()), len(names))
+            check(f"{split}: instances with the {what}'s weights equal", int((a.weights(new(ours)) == b.weights(old(theirs))).all(axis=1).sum()), len(names))
 
 
 def tuning(folder: Path) -> None:
@@ -74,7 +77,7 @@ def tuning(folder: Path) -> None:
 
 
 if __name__ == "__main__":
-    models(Path(sys.argv[1]))
+    models(Path(sys.argv[1]), Path(sys.argv[3]) if len(sys.argv) > 3 else None)
     tuning(Path(sys.argv[2]))
     print("GATE PERFORMANCE FIT", "FAIL" if failed else "PASS")
     sys.exit(failed)

@@ -6,8 +6,8 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from qubo_portfolio.data import features
 from qubo_portfolio.data.profiles import Profile
+from qubo_portfolio.features import columns
 from qubo_portfolio.fitting.performance import folds, targets, tuning
 from qubo_portfolio.fitting.performance.forest import Grower
 from qubo_portfolio.prediction.performance import Forest, Standardiser
@@ -15,8 +15,8 @@ from qubo_portfolio.prediction.performance import Forest, Standardiser
 
 class Features(unittest.TestCase):
     def test_the_models_columns_are_named_once_and_hold_no_dropped_group(self):
-        self.assertEqual((len(features.PERFORMANCE), len(set(features.PERFORMANCE))), (74, 74))
-        self.assertFalse(set(features.PERFORMANCE) & {*features.SAMPLED_TRIANGLES, *features.LANCZOS})
+        self.assertEqual((len(columns.PERFORMANCE), len(set(columns.PERFORMANCE))), (74, 74))
+        self.assertFalse(set(columns.PERFORMANCE) & {*columns.SAMPLED_TRIANGLES, *columns.LANCZOS})
 
     def test_a_constant_column_is_dropped(self):
         x = pd.DataFrame({"a": [1., 2., 3.], "same": [5., 5., 5.], "b": [0., 0., 3.]})

@@ -57,9 +57,10 @@ def without_worst(losses: pd.DataFrame, first: str, second: str, fraction: float
 
 def by_grouping(losses: pd.DataFrame, jobs: pd.DataFrame, method: str, chosen: str, deadline_ms: int) -> dict[str, Interval]:
     """The interval of method - chosen when the bootstrap draws families of the chosen method's worst job, families of the other
-    method's, instances of the chosen method's worst job, batches, or every family of a batch. jobs: job rows of the two."""
+    method's, instances of the chosen method's worst job, batches, or every family of a batch. jobs: job rows of the two with the paper's order
+    among equally bad jobs (tie_order.paper_order)."""
     d = cast(pd.Series, (losses[method] - losses[chosen]).xs(deadline_ms, level="deadline_ms", drop_level=False))
-    own, other = worst_jobs(jobs, chosen), worst_jobs(jobs, method)
+    own, other = worst_jobs(jobs, chosen), worst_jobs(jobs, method, "source_order")
     rows = jobs.loc[jobs.policy == METHODS[chosen].id]
     families = rows.groupby(OBSERVATION).family.agg(frozenset).reindex(d.index)
     layouts = list(LAYOUTS)
@@ -70,7 +71,8 @@ def by_grouping(losses: pd.DataFrame, jobs: pd.DataFrame, method: str, chosen: s
             "all families": any_family_interval(d, list(families), layouts)}
 
 
-def worst_jobs(jobs: pd.DataFrame, method: str) -> pd.DataFrame:
-    """worst_instance and worst_family of a method per observation; equal losses: the first in the source's order, as the paper did."""
-    rows = batch_rows(cast(pd.DataFrame, jobs.loc[jobs.policy == METHODS[method].id]), "source_order").set_index(OBSERVATION).sort_index()
+def worst_jobs(jobs: pd.DataFrame, method: str, order: str = "position") -> pd.DataFrame:
+    """worst_instance and worst_family of a method per observation; equal losses: the first in the batch, or in the paper's order
+    (tie_order.paper_order), which differs for some one-call plans."""
+    rows = batch_rows(cast(pd.DataFrame, jobs.loc[jobs.policy == METHODS[method].id]), order).set_index(OBSERVATION).sort_index()
     return cast(pd.DataFrame, rows[["worst_instance", "worst_family"]])

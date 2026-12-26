@@ -13,11 +13,11 @@ from ..statistics.bootstrap_as_run import more_jobs_generator
 from . import comparison_tables, figures, maximum_regret
 from .contrasts import contrast, without_worst
 from .inputs import Inputs
-from .numbers import ABSTRACT, APP_RESULTS, APP_SETUP, CONCLUSION, DISCUSSION, RESULTS, Number, span
+from .numbers import ABSTRACT, APP_RESULTS, APP_SETUP, CONCLUSION, DISCUSSION, FROM_STORED, RESULTS, Number, span
 from .style import BEST_PAIR, CHOSEN, DEADLINES, EMPTY, GREEDY, KNN, MEAN, MODOS, ORACLE, SINGLE_BEST, STATIC, WATER_FILLING, of
 
-RUN = "run/test/match, evidence/{baselines,modos,start}"
-ORACLE_FILE, DOUBLE, CALLS = "evidence/exact_reference/test/batches.csv", "evidence/larger_batches", "run/test/match/copies_calls.csv.gz"
+RUN, ORACLE_FILE, DOUBLE, CALLS = "main/test", "oracle/test", "double_load/test", "main/test"
+REACHABLE = "the stored profiles and measured call times"
 
 
 def _reductions(x: Inputs) -> list[Number]:
@@ -28,7 +28,7 @@ def _reductions(x: Inputs) -> list[Number]:
         (RESULTS, r"batch loss by 41--54\% relative to the static portfolio across the five deadlines"))]
 
 
-def _overall(x: Inputs) -> list[Number]:
+def _overall(x: Inputs, regrets: pd.DataFrame) -> list[Number]:
     T, M = x.losses, weighting.layout_mean(x.losses)
     cells, layouts = T.groupby(["layout", "deadline_ms"]).ngroups, T.index.get_level_values("layout").nunique()
     C = weighting.cell_means(T)
@@ -39,7 +39,7 @@ def _overall(x: Inputs) -> list[Number]:
     after = {tuple(v) for k, v in panels.items() if k[0] != STATIC}
     return [
         Number(RESULTS, "The advantage holds in all six layouts", "six", {6: "six"}.get(ahead, str(ahead)), f"layouts (of {layouts}) where the chosen policy's mean batch loss is below the static portfolio's at every deadline", RUN),
-        Number(RESULTS, r"reduces mean maximum regret by 74--83\%", r"74--83\%", span(maximum_regret.reductions(x.regrets)) + r"\%", "the same for the maximum regret (gap units)", RUN + ", reference of copies_jobs"),
+        Number(RESULTS, r"reduces mean maximum regret by 74--83\%", r"74--83\%", span(maximum_regret.reductions(regrets)) + r"\%", "the same for the maximum regret (gap units)", f"{RUN}; {REACHABLE}"),
         Number(RESULTS, "stays above zero at every deadline", "every", "every" if all(panels[STATIC, CHOSEN]) else "not every", "lower end of the family interval of static - chosen", RUN),
         Number(RESULTS, "At deadlines of 1~s or longer, both changes reduce mean loss and the intervals", "1~s or longer", "1~s or longer" if after == {(False, True, True, True, True)} else str(after), "deadlines whose family intervals of greedy - water-filling and water-filling - chosen are above zero", RUN),
         Number(RESULTS, r"closes 94.2\% of the gap", "94.2", f"{100 * closed[500]:.1f}", "(single best - chosen) / (single best - oracle) at 0.5 s", f"{RUN}; {ORACLE_FILE}"),
@@ -90,8 +90,8 @@ def _alternatives(x: Inputs) -> list[Number]:
         Number(APP_RESULTS, "to 0.024--0.033 percentage points", "0.024--0.033", span((start[B] for B in DEADLINES), 3), "empty start - chosen, mean batch loss, over the deadlines", RUN)]
 
 
-def _calls(x: Inputs, pools: Mapping[str, str]) -> list[Number]:
-    jobs = figures.calls_per_job(x.calls, pools)
+def _calls(x: Inputs, timed: pd.DataFrame, pools: Mapping[str, str]) -> list[Number]:
+    jobs = figures.calls_per_job(timed, pools)
     several, time = figures.several_calls(jobs), figures.device_time_in_mixed_batches(jobs)
     both = pd.concat([x.calls, x.validation_calls])
     how = "jobs with more than one planned call, layouts pooled, over the deadlines"
@@ -101,7 +101,7 @@ def _calls(x: Inputs, pools: Mapping[str, str]) -> list[Number]:
         Number(RESULTS, "is 0.78 device-seconds per generated job", "0.78", f"{time.at[5000, 'generated'] / 1000:.2f}", "planned time summed over a job's calls at 5 s: mean per batch with both pools, then over those batches", CALLS),
         Number(RESULTS, "and 3.99 per Max-Cut job", "3.99", f"{time.at[5000, 'mqlib'] / 1000:.2f}", "the same for Max-Cut jobs", CALLS),
         Number(RESULTS, "over the 1,007 mixed batches", "1,007", f"{int(time.at[5000, 'batches']):,}", "batches at 5 s with jobs of both pools", CALLS),
-        Number(APP_SETUP, "the chosen policy did so in 7 of its 63,125 calls", "7 of its 63,125", f"{int((both.N == 0).sum())} of its {len(both):,}", "planned calls of zero iterations, both splits", CALLS)]
+        Number(APP_SETUP, "the chosen policy did so in 7 of its 63,125 calls", "7 of its 63,125", f"{int((both.N == 0).sum())} of its {len(both):,}", "planned calls of zero iterations, both splits", "main/{validation,test}")]
 
 
 def _double(x: Inputs, decision: Mapping[tuple[str, str], float], batches_per_layout: tuple[int, ...]) -> list[Number]:
@@ -115,7 +115,7 @@ def _double(x: Inputs, decision: Mapping[tuple[str, str], float], batches_per_la
     wf = d.loc[d.method == WATER_FILLING].set_index("deadline_ms")
     longer = " and ".join(", ".join(f"{B / 1000:g}" for B in wf.index if wf.low[B] > 0).rsplit(", ", 1))
     lower = {m: weighting.cells_lower(of(W, CHOSEN), of(W, m)) for m in (STATIC, MODOS, MEAN)}
-    charge = DOUBLE + "/decision_time/charge.csv"
+    charge = "evidence/larger_batches/decision_time (measured)"
     return [
         Number(RESULTS, "in all 15 layout--deadline combinations", "15", str(lower[STATIC]), "2D jobs: cells where chosen is below static", DOUBLE),
         Number(APP_RESULTS, "and the training mean in all 15 settings", "15", str(min(lower[MODOS], lower[MEAN])), "2D jobs: cells where chosen is below Módos adapted and the training mean", DOUBLE),
@@ -130,8 +130,9 @@ def _double(x: Inputs, decision: Mapping[tuple[str, str], float], batches_per_la
         Number(RESULTS, "with intervals excluding zero at 1, 3 and 5~s", "1, 3 and 5", longer, f"deadlines whose interval is above zero (lower end at 1 s: {wf.low[1000]:.6f})", DOUBLE)]
 
 
-def numbers(x: Inputs, pools: Mapping[str, str], decision: Mapping[tuple[str, str], float], batches_per_layout: tuple[int, ...]) -> list[Number]:
-    return [*_reductions(x), *_overall(x), *_distribution(x), *_calls(x, pools), *_double(x, decision, batches_per_layout), *_alternatives(x)]
+def numbers(x: Inputs, timed: pd.DataFrame, regrets: pd.DataFrame, pools: Mapping[str, str], decision: Mapping[tuple[str, str], float], batches_per_layout: tuple[int, ...]) -> list[Number]:
+    """timed: x.calls with their planned times, `planned_ms`; regrets: maximum_regret.batch_regrets; the others as in `_double`."""
+    return [*_reductions(x), *_overall(x, regrets), *_distribution(x), *_calls(x, timed, pools), *_double(x, decision, batches_per_layout), *_alternatives(x)]
 
 
 def single_call_numbers(winners: pd.DataFrame) -> list[Number]:
@@ -140,7 +141,7 @@ def single_call_numbers(winners: pd.DataFrame) -> list[Number]:
     alone = winners.loc[~tied].groupby(["pool", "deadline_s"]).share_percent.sum()
     ties = winners.loc[tied & (winners.pool == "generated")].groupby("deadline_s").share_percent.sum()
     total = winners.groupby(["pool", "deadline_s"]).instances.sum()
-    source = "Figure_11_single_call_winners.csv (= ours, gate_reference)"
+    source = REACHABLE
     return [
         Number(RESULTS, r"tie for the best single-call result on 89--92\% of these instances", "89--92", span(ties), "generated instances where several algorithms are within 0.01 points of the best single call (job loss)", source),
         Number(APP_RESULTS, r"account for 89--92\% of cases", "89--92", span(ties), "the same", source),
@@ -157,4 +158,4 @@ def modos_numbers(jobs: pd.DataFrame, references: Mapping[str, tuple[float, floa
     means = cells.groupby(["variant", "model"]).mean().groupby("variant").mean()
     lowest, text = str(means.idxmin()), "; ".join(f"{v} {m:.3f}" for v, m in means.items())
     return [Number(APP_RESULTS, "of the readings we tried, this one had the lowest loss on the validation split", "lowest", "lowest" if lowest == "within:share" else f"{lowest} is lowest",
-                   f"mean batch loss over the 30 cells, over both predictors: {text}", "evidence/modos/validation/jobs.csv.gz")]
+                   f"mean batch loss over the 30 cells, over both predictors: {text}", FROM_STORED + "evidence/modos/validation")]

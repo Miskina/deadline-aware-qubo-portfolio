@@ -21,21 +21,17 @@ GATES = {"gate_timing": "tests/gates/gate_timing.py",            # 1-3: predicte
          "gate_live": "tests/gates/gate_live.py",                # live readings from the stored energies
          "gate_double_load": "tests/gates/gate_double_load.py",  # twice as many jobs as devices
          "gate_objectives": "tests/gates/gate_objectives.py",    # the local search under other objectives
-         "gate_paper_tables": "tests/gates/gate_paper_tables.py",    # the paper's table files, line by line
-         "gate_paper_figures": "tests/gates/gate_paper_figures.py",  # the data of Figures 1, 2 and 10
-         "gate_paper_numbers": "tests/gates/gate_paper_numbers.py",  # 117 numbers printed in the text
-         "gate_conclusions": "tests/gates/gate_conclusions.py",      # the paper's conclusions: every hypothesis's verdict
          "gate_oracle": "tests/gates/gate_oracle.py"}            # the oracle over every N
 ALONE = ["gate_oracle", "gate_double_load", "gate_objectives"]   # full studies, about 6, 12 and 18 min: not in `gates`; no idle machine needed
-# The refit's gate (gate_timing_fit.py --refit <folder>) takes the fit's folder as an argument: rule timing_models_gate in models.smk.
+# A report's gates take its folder as an argument: rule report_check in paper.smk. The refit's gate (gate_timing_fit.py --refit <folder>) takes the fit's folder as an argument: rule timing_models_gate in models.smk.
 
 
 rule gates:
-    input: expand("workflow/logs/{gate}.txt", gate=[g for g in GATES if g not in ALONE])
+    input: expand("workflow/logs/{gate}.txt", gate=[g for g in GATES if g not in ALONE]), expand("workflow/logs/report_stored_{part}.txt", part=["tables", "figures", "numbers", "conclusions"])
 
 
 def gate_inputs(w):
-    own = [f"tests/gates/{f}" for f in ("paper_inputs.py", "conclusions_expected.txt")] if w.gate.startswith(("gate_paper", "gate_conclusions")) else []
+    own = [f"tests/gates/{f}" for f in ("paper_inputs.py", "paper_typed_tables/live.tex")] if w.gate == "gate_live" else []
     return [GATES[w.gate], "tests/gates/common.py", *own, "data/INDEX.csv", "data/FILES.csv.gz", *sorted(glob.glob("datasets/*.json")),
             *sorted(glob.glob("src/qubo_portfolio/**/*.py", recursive=True))]   # any change of the code or of the data's index reruns the gates
 

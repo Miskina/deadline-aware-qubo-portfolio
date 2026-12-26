@@ -5,7 +5,7 @@ Bases: `given` (SA's layout model, frozen: its parameters are read from a base.j
 c n^2 by NNLS on relative error, on the synthetic base runs of the description), `linear_own` (the same, on the model's own
 training rows; refitted per out-of-fold fold).
 
-    python -m qubo_portfolio.fitting.timing.fit --out data/results/refit/timing_<date> [--threads 4] [--only CONF ...]
+    python -m qubo_portfolio.fitting.timing.fit --out data/results/refit/timing_<date> [--threads 4] [--only CONF ...] [--features FOLDER]
 refits RUN_FITS into a new folder (models, manifests, out-of-fold predictions); never overwrites.
 """
 import hashlib
@@ -22,6 +22,7 @@ import pandas as pd
 from scipy.optimize import nnls
 
 from ... import paths
+from ...data.tables import require_finite
 from ...prediction.timing.bases import Base
 from ...prediction.timing.bases.linear import LinearBase
 from ...prediction.timing.bases.sa_layout import LayoutBase
@@ -146,8 +147,8 @@ class Fitted:
     booster: lightgbm.Booster
 
 
-def features_of(spec: FitSpec, rows: pd.DataFrame, data: Path = paths.DATA) -> pd.DataFrame:
-    return td.FEATURE_SETS[spec.feature_set].table(rows, data)
+def features_of(spec: FitSpec, rows: pd.DataFrame, data: Path = paths.DATA, features: Path | None = None) -> pd.DataFrame:
+    return td.FEATURE_SETS[spec.feature_set].table(rows, data, features)
 
 
 def given_base(spec: FitSpec, target: str, data: Path = paths.DATA) -> dict[str, Any]:
@@ -165,22 +166,33 @@ def base_params(spec: FitSpec, target: str, rows: pd.DataFrame, data: Path = pat
     return linear_params(linear_fit(b, target)), b
 
 
-def prepare(spec: FitSpec, target: str, rows: pd.DataFrame, data: Path = paths.DATA) -> Prepared:
-    """One target's inputs from the configuration's training rows (those with the target measured) and its base."""
+def require_inputs(spec: FitSpec, target: str, rows: pd.DataFrame, features: pd.DataFrame, columns: Sequence[str]) -> None:
+    """Stops unless every row is there once and has everything this target's model reads. What it does not read may be missing: only SA's
+    s reads hot_share, only the FPGA its counts, and the other solvers were also measured on instances without them."""
+    reader, names = f"{spec.configuration} {target}", list(rows.instance)
+    if rows.empty or rows.duplicated(["key", "encoding"]).any():
+        raise ValueError(f"{reader}: no training rows, or an instance and encoding twice")
+    require_finite(rows, ["n", "m", "nnz", "density", "num_samples"], names, reader)
+    require_finite(features, [c for c in columns if c in features], names, reader)
+
+
+def prepare(spec: FitSpec, target: str, rows: pd.DataFrame, data: Path = paths.DATA, features: Path | None = None) -> Prepared:
+    """One target's inputs from the configuration's training rows (those with the target measured) and its base; stops if one is missing."""
     rows = td.finite(rows, target)
-    feats = features_of(spec, rows, data)
+    feats = features_of(spec, rows, data, features)
     columns = td.model_columns(list(feats.columns), spec.target(target).extras, target)
+    require_inputs(spec, target, rows, feats, columns)
     return Prepared(rows, feats, columns, *base_params(spec, target, rows, data))
 
 
-def prepare_configuration(spec: FitSpec, data: Path = paths.DATA) -> dict[str, Prepared]:
+def prepare_configuration(spec: FitSpec, data: Path = paths.DATA, features: Path | None = None) -> dict[str, Prepared]:
     rows = td.training_rows(spec.description, spec.measured_as, "train", spec.steps, spec.production_only, data)
-    return {t: prepare(spec, t, rows, data) for t in TARGETS}
+    return {t: prepare(spec, t, rows, data, features) for t in TARGETS}
 
 
-def fit_configuration(spec: FitSpec, threads: int = THREADS, data: Path = paths.DATA) -> dict[str, Fitted]:
+def fit_configuration(spec: FitSpec, threads: int = THREADS, data: Path = paths.DATA, features: Path | None = None) -> dict[str, Fitted]:
     out = {}
-    for t, p in prepare_configuration(spec, data).items():
+    for t, p in prepare_configuration(spec, data, features).items():
         out[t] = Fitted(p, correction(p.rows, p.features, p.columns, p.base, t, threads))
     return out
 
@@ -205,20 +217,21 @@ def _git() -> dict[str, Any]:
     return dict(commit=run("rev-parse", "HEAD"), dirty=bool(run("status", "--porcelain", "--untracked-files=no")))
 
 
-def record(spec: FitSpec, prepared: Mapping[str, Prepared], threads: int) -> dict[str, Any]:
-    """The manifest of a fit without its outputs: inputs (description, units, feature set, per target the columns and
+def record(spec: FitSpec, prepared: Mapping[str, Prepared], threads: int, features: Path | None = None) -> dict[str, Any]:
+    """The manifest of a fit without its outputs: inputs (description, units, the features folder if not the stored one, feature set, per target the columns and
     fingerprints of the design matrix, rows and base rows) and settings."""
     import platform
 
     import scipy
     from ...data.index import sha256
+    from ...evaluation.experiment.provenance import shown
     from ...prediction.timing.store import units
     d = td.description(spec.description)
     used = list(d["sources"][spec.measured_as])
     if any(spec.target(t).base == "linear_runs" for t in TARGETS):
         used += d["base_sources"][spec.measured_as]
     fs = td.FEATURE_SETS[spec.feature_set]
-    files = [str(p.relative_to(paths.DATA)) for p in (*fs.files, td.SPLITS_MAXCUT, td.SPLITS_GENERATED)]
+    files = [str(p.relative_to(paths.DATA)) for p in (*fs.files, *(fs.computed if features is None else ()), td.SPLITS_MAXCUT, td.SPLITS_GENERATED)]
     files += [spec.given_base] if spec.given_base else []
     targets = {}
     for t, p in prepared.items():
@@ -226,10 +239,13 @@ def record(spec: FitSpec, prepared: Mapping[str, Prepared], threads: int) -> dic
         targets[t] = dict(columns=list(p.columns), matrix_sha256=matrix_sha256(X, p.columns), rows=len(p.rows),
                           keys_sha256=keys_sha256(p.rows), base_rows=None if p.base_rows is None else len(p.base_rows),
                           base_keys_sha256=None if p.base_rows is None else keys_sha256(p.base_rows))
-    inputs = dict(description=dict(name=spec.description, sha256=sha256(paths.DATASETS / f"{spec.description}.json")),
-                  units=units(used + files),
-                  feature_set=dict(name=fs.name, columns=list(prepared["F"].features.columns), reproduction_only=fs.reproduction_only),
-                  targets=targets)
+    inputs: dict[str, Any] = dict(description=dict(name=spec.description, sha256=sha256(paths.DATASETS / f"{spec.description}.json")),
+                                  units=units(used + files),
+                                  feature_set=dict(name=fs.name, columns=list(prepared["F"].features.columns), reproduction_only=fs.reproduction_only),
+                                  targets=targets)
+    if features is not None:
+        tables = [p.relative_to(paths.FEATURES) for p in fs.computed]
+        inputs["features"] = dict(folder=shown(features.absolute()), files={str(p): sha256(features / p) for p in tables})
     base = {t: dict(kind=spec.target(t).base, params=p.base) for t, p in prepared.items()}
     settings = dict(measured_as=spec.measured_as, steps=spec.steps, production_only=spec.production_only,
                     base_order=[list(x) for x in spec.base_order], base=base, extras={t: list(spec.target(t).extras) for t in TARGETS},
@@ -252,7 +268,9 @@ def main() -> None:
     a.add_argument("--out", type=Path, required=True)
     a.add_argument("--threads", type=int, default=THREADS)
     a.add_argument("--only", nargs="*", default=[], metavar="CONFIGURATION")
+    a.add_argument("--features", type=Path, default=paths.FEATURES, help="a folder of qubo_portfolio.features.tables; default: the stored one")
     args = a.parse_args()
+    features = None if args.features.resolve() == paths.FEATURES.resolve() else args.features
     if args.out.exists():
         raise SystemExit(f"{args.out} exists; a refit never overwrites")
     specs = [s for s in RUN_FITS if not args.only or s.configuration in args.only]
@@ -262,11 +280,11 @@ def main() -> None:
     oof = []
     for spec in specs:
         t0 = time.perf_counter()
-        fitted = fit_configuration(spec, args.threads)
+        fitted = fit_configuration(spec, args.threads, features=features)
         folds = {t: calibrate.out_of_fold(spec, t, fitted[t], args.threads) for t in TARGETS}
         q90 = calibrate.q90(calibrate.log_errors(folds["F"], folds["s"]))
         targets = {t: (f.booster, f.data.base, f.data.columns) for t, f in fitted.items()}
-        rec = record(spec, {t: f.data for t, f in fitted.items()}, args.threads)
+        rec = record(spec, {t: f.data for t, f in fitted.items()}, args.threads, features)
         store.save(args.out / spec.algorithm / spec.device, spec.configuration, targets, q90, rec)
         oof += [f.assign(configuration=spec.configuration, target=t) for t, f in folds.items()]
         print(f"{spec.configuration}: {time.perf_counter() - t0:.0f} s", flush=True)

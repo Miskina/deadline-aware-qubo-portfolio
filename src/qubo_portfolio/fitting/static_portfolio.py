@@ -1,17 +1,24 @@
 """Training batches. Choosing the static portfolio's recipe on training batches (paper, Sec. 5 "Baselines"): per layout and
 deadline the recipe with the lowest mean batch loss, every batch planned on the predicted call times of its training instances
-and executed on their measured times and own stored profiles."""
+and executed on their measured times and own stored profiles.
+
+    python -m qubo_portfolio.fitting.static_portfolio results/paper_full/models/static_portfolio --timing-models results/paper_full/models/timing
+
+writes recipes.csv (the chosen ones) and means.csv (every recipe's mean batch loss)."""
 from __future__ import annotations
 
+import argparse
 from collections.abc import Mapping, Sequence
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass
+from multiprocessing import get_context
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
 
 from .. import gap, paths
+from ..data import batches as batch_lists
 from ..data import datasets, feature_times, portfolio, profiles
 from ..data.tables import read_exact
 from ..execution import simulate
@@ -67,19 +74,19 @@ def _references(item: tuple[str, str]) -> tuple[float, float]:
     return gap.best_value(*item), gap.random_value(*item)
 
 
-def load_run_jobs(workers: int = 4) -> TrainingJobs:
+def load_run_jobs(workers: int = 4, models: Path = paths.TIMING_MODELS, features: Path | None = None) -> TrainingJobs:
     """The run's training instances. REPRODUCTION ONLY through timing.run_predict (the timing models' inputs as the run built
     them); the measured times are the rows the timing models were fitted on."""
     names, configurations = load_train(), list(portfolio.configurations())
     master = datasets.instances()
     pools = [master[n]["pool"] for n in names]
-    F_hat, s_hat, F, s = call_times.of_training(names, pools, configurations)
+    F_hat, s_hat, F, s = call_times.of_training(names, pools, configurations, models, features)
     with ProcessPoolExecutor(workers) as ex:
         references = np.array(list(ex.map(_references, list(zip(pools, names)), chunksize=16)))
     return TrainingJobs(tuple(names), tuple(configurations), F_hat, s_hat, F, s,
                         np.array([gap.zero_value(p, n) for p, n in zip(pools, names)]), feature_times.feature_ms(names),
                         references[:, 0], references[:, 1], TrainingProfiles.load(names, workers=workers),
-                        timing.margin_table(timing.load_margins(), configurations))
+                        timing.margin_table(timing.load_margins(models), configurations))
 
 
 class Tuning:
@@ -130,3 +137,48 @@ def mean_losses(losses: pd.DataFrame) -> pd.DataFrame:
 def choose(means: pd.DataFrame) -> pd.DataFrame:
     """Per layout and deadline the row of the lowest mean loss; equal means go to the alphabetically first recipe."""
     return means.sort_values([*CELL, "loss", "recipe"]).groupby(CELL).head(1).reset_index(drop=True)
+
+
+_tuning: Tuning   # set before the processes are forked, which inherit it
+
+
+def _task(task: tuple[str, float, dict[int, Sequence[str]]]) -> pd.DataFrame:
+    return _tuning.losses(*task)
+
+
+def tune(tuning: Tuning, deadlines: Sequence[float], workers: int = 4, first: int | None = None, jobs_per_device: int = 1,
+         layouts: Sequence[str] | None = None, chunk: int = 60) -> pd.DataFrame:
+    """The mean loss of every recipe on the training batches (of each size only the `first`), per layout (all by default) and deadline."""
+    global _tuning
+    _tuning = tuning
+    tasks = []
+    for layout in layouts or tuning.layouts:
+        members = list(enumerate(batch_lists.stored("training_batches", "train", jobs_per_device * len(tuning.layouts[layout]))))[:first]
+        tasks += [(layout, B, dict(members[a:a + chunk])) for B in deadlines for a in range(0, len(members), chunk)]
+    with ProcessPoolExecutor(workers, mp_context=get_context("fork")) as pool:
+        return mean_losses(pd.concat(pool.map(_task, tasks), ignore_index=True))
+
+
+def main() -> None:
+    from ..evaluation import double_load
+    from ..evaluation.experiment import provenance
+    from ..evaluation.results.validation import DEADLINES
+    a = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    a.add_argument("folder", type=Path)
+    a.add_argument("--timing-models", type=Path, default=paths.TIMING_MODELS)
+    a.add_argument("--features", type=Path, default=paths.FEATURES, help="a folder of qubo_portfolio.features.tables; default: the stored one")
+    a.add_argument("--jobs-per-device", type=int, choices=(1, double_load.FACTOR), default=1, help="2: for the study with twice as many jobs")
+    a.add_argument("--workers", type=int, default=4)
+    args = a.parse_args()
+    reads = provenance.Reads()
+    timing_ms, layouts = timing_call_ms(), None
+    if args.jobs_per_device > 1:   # the decision times measured at this batch size, for that study's layouts
+        decision, layouts = double_load.decision_ms(read_exact(paths.DOUBLE_LOAD / "decision_time/charge.csv")), double_load.LAYOUTS
+        timing_ms = {x: decision[double_load.STATIC, x] for x in layouts}
+    means = tune(Tuning(load_run_jobs(args.workers, args.timing_models, args.features), timing_ms), DEADLINES, args.workers, jobs_per_device=args.jobs_per_device, layouts=layouts)
+    provenance.write_files(args.folder, {"recipes.csv": choose(means).to_csv(index=False, float_format="%.17g"),
+                                         "means.csv": means.to_csv(index=False, float_format="%.17g")}, reads.record())
+
+
+if __name__ == "__main__":
+    main()

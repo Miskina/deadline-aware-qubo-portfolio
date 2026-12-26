@@ -43,7 +43,16 @@ JOB_COLUMNS: dict[str, str] = {
     "instance": "object", "pool": "object", "family": "object", "value": "float64", "best": "float64", "random": "float64",
     "loss": "float64", "regret": "float64", "planned_calls": "Int64", "launched_calls": "Int64", "read_calls": "Int64",
     "resized": "Int64", "fallback": "boolean", "source_order": "Int64", "source": "object", "precision": "int64"}
-REQUIRED = {"batch": ("jobs", "n_jobs", "loss", "source", "precision"), "job": ("instance", "loss", "source", "precision")}
+CALL_COLUMNS: dict[str, str] = {   # one row per planned call
+    **{k: BATCH_COLUMNS[k] for k in RESULT}, "position": "int64", "instance": "object", "device": "int64",
+    "place": "Int64",              # the call's place in its device's launch order
+    "configuration": "object", "planned": "int64",
+    "launched": "Int64",           # iterations at launch, -1: not launched
+    "read": "Int64",               # iterations whose draws count, -1: none
+    "profile_end": "Int64"}        # where the source cut `read` at the end of the job's stored profile: that end
+COLUMNS = {"batch": BATCH_COLUMNS, "job": JOB_COLUMNS, "call": CALL_COLUMNS}
+KEYS = {"batch": RESULT, "job": JOB, "call": JOB}
+REQUIRED = {"call": ("instance", "device", "configuration", "planned"), "batch": ("jobs", "n_jobs", "loss", "source", "precision"), "job": ("instance", "loss", "source", "precision")}
 
 
 class TableError(ValueError):
@@ -123,8 +132,8 @@ def workload(n_jobs: int, layout: str) -> int:
 
 
 def frame(rows: pd.DataFrame, kind: str) -> pd.DataFrame:
-    """The rows as a table of `kind` (batch / job): every column of the schema in order, optional ones missing where absent."""
-    columns = BATCH_COLUMNS if kind == "batch" else JOB_COLUMNS
+    """The rows as a table of `kind` (batch / job / call): every column of the schema in order, optional ones missing where absent."""
+    columns = COLUMNS[kind]
     extra = set(rows.columns) - set(columns)
     if extra:
         raise TableError(f"{kind} table: unknown columns {sorted(extra)}")
@@ -132,7 +141,7 @@ def frame(rows: pd.DataFrame, kind: str) -> pd.DataFrame:
     for c, t in columns.items():
         if c in rows:
             out[c] = rows[c].astype(t)
-        elif c in (RESULT if kind == "batch" else JOB) or c in REQUIRED[kind]:
+        elif c in KEYS[kind] or c in REQUIRED[kind]:
             raise TableError(f"{kind} table: column {c} is required")
         else:
             out[c] = pd.Series(pd.NA if t != "float64" else np.nan, index=rows.index, dtype=t)
@@ -162,6 +171,16 @@ def check_batches(b: pd.DataFrame) -> None:
     members = b.groupby(OBSERVATION, sort=False).jobs.nunique()
     if (members > 1).any():
         raise TableError(f"batch rows: observation {members[members > 1].index[0]} has different ordered jobs under different results")
+
+
+def check_calls(c: pd.DataFrame, jobs: pd.DataFrame) -> None:
+    """Every call belongs to a job of the job table, and every job of a policy whose calls are listed has as many as its row says."""
+    want = jobs.loc[jobs.policy.isin(c.policy.unique())].set_index(JOB).planned_calls
+    found = c.groupby([*JOB, "instance"], sort=False).size().reset_index("instance", name="n")
+    if len(found.index.difference(want.index)) or (found.instance != jobs.set_index(JOB).instance.reindex(found.index)).any():
+        raise TableError("a call of a job that is not in the job table")
+    if (found.n.reindex(want.index, fill_value=0) != want).any():
+        raise TableError("a job has another number of calls than its row says")
 
 
 def check_jobs(j: pd.DataFrame) -> None:

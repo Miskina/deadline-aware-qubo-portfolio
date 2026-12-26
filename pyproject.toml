@@ -19,6 +19,7 @@ dependencies = [
   "qubo-solvers",
   "mqlib-metrics",
   "tqdm>=4.70.2",
+  "networkx>=3.7",
 ]
 
 [project.optional-dependencies]

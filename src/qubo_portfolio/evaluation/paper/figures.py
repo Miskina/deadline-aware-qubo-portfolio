@@ -1,6 +1,5 @@
-"""The series the paper's figures show, in the format of the submission's minimal data set. Figures 8, 9 and 11 are gated with the
-statistics and the reachable best; here are Figure 1 (a batch and its plan), Figure 2 (a trace and
-the measured profile, job loss) and Figure 10 (calls per job)."""
+"""The series the paper's figures show: Figure 1 (a batch and its plan), Figure 2 (a trace and the measured profile, job loss) and Figure 10
+(calls per job). Figures 8 and 9 are in `change_figures`, Figure 11 in `reachable`."""
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
@@ -56,13 +55,15 @@ def trace_and_profile(trace: np.ndarray, profile: Profile, bound: tuple[float, f
     return first, second
 
 
-def trace_lines(algorithm: str, of_trace: np.ndarray, of_calls: np.ndarray) -> list[str]:
-    return [f"{algorithm},{N},{a:.10g},{'' if np.isnan(b) else f'{b:.10g}'}" for N, (a, b) in enumerate(zip(of_trace, of_calls), 1)]
+def bars_table(bars: Sequence[Bar], jobs: Sequence[str]) -> pd.DataFrame:
+    """Figure 1's calls; job: its number in the batch, from 1."""
+    rows = [(b.device, jobs.index(b.job) + 1, b.job, b.call.configuration, b.call.N, b.start_ms, b.end_ms) for b in bars]
+    return pd.DataFrame(rows, columns=pd.Index(["device", "job", "instance", "configuration", "iterations", "start_ms", "end_ms"]))
 
 
 def calls_per_job(calls: pd.DataFrame, pools: Mapping[str, str]) -> pd.DataFrame:
     """One row per planned job: deadline_ms, layout, batch, instance, pool, calls, algorithms (distinct), planned_ms (summed over its
-    calls). calls: the rows of one method (`results.methods.read_calls`)."""
+    calls). calls: the rows of one method, with their planned times."""
     g = calls.assign(algorithm=calls.configuration.str.split("/").str[0]).groupby([*OBSERVATION, "instance"])
     x = pd.DataFrame({"calls": g.size(), "algorithms": g.algorithm.nunique(), "planned_ms": g.planned_ms.sum()}).reset_index()
     return x.assign(pool=x.instance.map(pools))

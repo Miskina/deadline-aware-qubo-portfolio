@@ -6,7 +6,7 @@ over the instances of (true gap of the chosen configuration - lowest true gap), 
 call times. This is the loss of one instance on one configuration, in gap units: neither the job loss nor the batch loss of the paper.
 The trial with the best mean rank over the deadlines is taken.
 
-    python -m qubo_portfolio.fitting.performance.tuning FOLDER [--timing-models ROOT] [--threads 4]
+    python -m qubo_portfolio.fitting.performance.tuning FOLDER [--timing-models ROOT] [--features FOLDER] [--threads 4]
 
 writes forest.csv and knn.csv (one row per trial) and settings.json, which fit.py takes."""
 import argparse
@@ -58,11 +58,11 @@ def counts(F: np.ndarray, s: np.ndarray) -> np.ndarray:
 class Validation:
     """The folds, their training curves and the truth, read once for all trials."""
 
-    def __init__(self, timing_models: Path, workers: int) -> None:
-        self.data = data = training_set.load()
+    def __init__(self, timing_models: Path, workers: int, features: Path | None = None) -> None:
+        self.data = data = training_set.load(features)
         configurations = portfolio.configurations()
         sets = [s for s, _ in configurations.values()]
-        F_hat, s_hat, F, s = call_times.of_training(data.names, data.pools, list(configurations), timing_models)
+        F_hat, s_hat, F, s = call_times.of_training(data.names, data.pools, list(configurations), timing_models, features)
         planned, possible = counts(F_hat, s_hat), counts(F, s)
         profiles = TrainingProfiles.load(data.names, workers=workers)
         true = np.stack([[profiles.value(a, i, possible[i, c]) for c, a in enumerate(sets)] for i in range(len(data.names))])
@@ -136,9 +136,9 @@ def choose(trials: pd.DataFrame, cheaper: Mapping[str, bool]) -> pd.Series:
     return order.iloc[0]
 
 
-def tune(timing_models: Path, threads: int) -> tuple[dict[str, pd.DataFrame], Settings]:
+def tune(timing_models: Path, threads: int, features: Path | None = None) -> tuple[dict[str, pd.DataFrame], Settings]:
     paper = Settings()
-    validation = Validation(timing_models, threads)
+    validation = Validation(timing_models, threads, features)
     knn = tune_neighbours(validation)
     y = targets.load(validation.data.pools, validation.data.names, threads)
     forest = tune_forest(validation, y, paper.seed, threads)
@@ -150,12 +150,13 @@ def main() -> None:
     a = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     a.add_argument("folder", type=Path)
     a.add_argument("--timing-models", type=Path, default=paths.TIMING_MODELS)
+    a.add_argument("--features", type=Path, default=paths.FEATURES, help="a folder of qubo_portfolio.features.tables; default: the stored one")
     a.add_argument("--threads", type=int, default=4)
     args = a.parse_args()
     if args.folder.exists():
         raise SystemExit(f"{args.folder} exists; a tuning never overwrites")
     reads = provenance.Reads()
-    trials, settings = tune(args.timing_models, args.threads)
+    trials, settings = tune(args.timing_models, args.threads, args.features)
     files = {f"{name}.csv": t.to_csv(index_label="trial", float_format="%.17g") for name, t in trials.items()}
     files["settings.json"] = json.dumps(dataclasses.asdict(settings), indent=1) + "\n"
     provenance.write_files(args.folder, files, reads.record() | {"threads": args.threads})

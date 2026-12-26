@@ -123,6 +123,13 @@ def write_manifest(folder: Path, record: dict[str, Any]) -> None:
     (folder / MANIFEST).write_text(json.dumps(manifest, indent=1) + "\n")
 
 
+def changed(manifest: Path) -> list[str]:
+    """The files beside a manifest that are missing or not the ones it was written for."""
+    m = json.loads(manifest.read_text())
+    own: dict[str, str] = m.get("files") or m["tables"]
+    return [name for name, then in own.items() if not (f := manifest.parent / name).is_file() or index.sha256(f) != then]
+
+
 def trace(folder: Path, depth: int = 0, seen: set[Path] | None = None) -> tuple[list[str], int]:
     """(the chain as lines, the number of files or units that are not the recorded ones)."""
     seen = set() if seen is None else seen

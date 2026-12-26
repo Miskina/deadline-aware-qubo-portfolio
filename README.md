@@ -24,47 +24,42 @@ uv sync
 **3. Reproduce the results**
 
 ```
-.venv/bin/python scripts/reproduce.py                 # what can be reproduced, and how long it takes
-.venv/bin/python scripts/reproduce.py conclusions     # one of them
-.venv/bin/python scripts/reproduce.py from-stored     # the first group below, about 15 minutes
-.venv/bin/python scripts/reproduce.py recomputed      # the second group, 2-3 hours
-.venv/bin/python scripts/reproduce.py training        --cores 8   # the predictors trained again, about 30 minutes
-.venv/bin/python scripts/reproduce.py everything      # all of it
+.venv/bin/python scripts/reproduce.py                          # what can be reproduced, and how long it takes
+.venv/bin/python scripts/reproduce.py from-stored              # about 10 minutes
+.venv/bin/python scripts/reproduce.py recomputed --cores 8     # about 3 hours
+.venv/bin/python scripts/reproduce.py full --cores 12          # about 1.5 hours; downloads 0.4 GB of graphs
 ```
 
-Each prints its result and ends with `the same as the paper` or `NOT the same as the paper`.
+All three end with the paper's tables, figures, numbers and tested conclusions, and compare them with the paper. They differ in where they start:
 
-**`from-stored`: do the paper's tables, figures, numbers and conclusions follow from its stored results?** Nothing is planned again.
+| Command | Starts from | Results in |
+|---|---|---|
+| `from-stored` | the paper's stored results: every batch's loss is read, nothing is planned | `results/stored/` |
+| `recomputed` | the stored models: every batch is planned and simulated again | `results/paper_quick/` |
+| `full` | the seeds of the generated instances and MQLib's graphs: instances, features and models are made again, then every batch is planned and simulated with these models. Includes `from-stored` | `results/paper_full/` |
+
+The measurements stay as they are: performance profiles, call times, decision times and the live runs were recorded on our devices, and nothing is sent to a device.
+
+In each results folder, `paper/` holds the tables (`.tex` and readable `.txt`), the figures (`.pdf` and their data as `.csv`), `numbers.txt` and `conclusions.txt`. The folders of the five
+experiments hold the loss of every batch and job. Each step ends with `the same as the paper` or `NOT the same as the paper`; what was printed is kept in `workflow/logs/`.
+
+One part can be run by its name:
 
 | Name | What |
 |---|---|
-| `conclusions` | the paper's conclusions, each tested |
-| `main-table` | the main comparison of six methods |
-| `tables`, `figures`, `numbers` | the result tables, the data of Figures 1, 2, 10 and 11, the numbers in the text |
-| `selection` | the choice of predictor and planner on validation |
-| `live-table` | the table of live against simulated losses, from the energies and times recorded during the live runs. It starts no live run: that needs our hardware |
+| `tables`, `figures`, `numbers`, `conclusions` | one part of the report, from the stored results |
+| `main-table`, `selection`, `live-table` | prints one table: the main comparison, the choice of predictor and planner, live against simulated losses |
+| `all-methods`, `several-calls`, `larger-batches`, `best-possible`, `live-runs` | one experiment of `recomputed` |
+| `training` | the first part of `full`: instances, features and models |
 
-**`recomputed`: does planning and simulating every batch again give those stored results?** The predictions come from the stored models; nothing is trained.
-
-| Name | What |
-|---|---|
-| `parts` | predicted times and profiles, execution, losses |
-| `planners` | water-filling, the local search and the baselines |
-| `several-calls` | one call or several per job, and what the planner minimises |
-| `larger-batches` | twice as many jobs as devices |
-| `best-possible` | the best plan possible with perfect knowledge |
-
-**`training`: does training the predictors again give the stored ones?** The search for their hyperparameters is repeated with every trial, then the forest and
-the kNN are trained. The new models go to `results/paper_full/models/`; the items above keep using the stored ones.
-
-What was printed is kept in `workflow/logs/`; `several-calls` also writes its tables and the loss
-of every batch and job to `results/paper_quick/objectives/`. Behind the script is a Snakemake workflow (`workflow/`), which recomputes only what is out of date.
+Behind the script is a Snakemake workflow (`workflow/`), which recomputes only what is out of date.
 
 ## Good to know
 
 - **Exact equality** holds on the machine the paper was made on. Another processor or NumPy version can change the last digits, and the check then reports them.
 - **Data:** [10.5281/zenodo.25482285](https://doi.org/10.5281/zenodo.25482285), version 1, public once the paper is. Its README explains the files. Without `--parts`, step 2 gets everything.
-- **MQLib's Max-Cut graphs** are not in the data and not needed. `scripts/download_mqlib.py` gets them (112 MB).
+- **MQLib's Max-Cut graphs** are not in the data. `full` and `training` get the 2,264 they need from MQLib's public storage (0.4 GB); the other commands do not need them.
+- **A few inputs of the report are results of the paper that are not made again** (for instance the study of reused draws). They are listed in `experiments/paper/report/README.md` and marked in the report.
 - **Known issue, kept as in the paper:** in one live batch (test, 0.5 s) the draws of a stopped call were counted as missing. With them, the mean live loss at 0.5 s
   is 1.813 % instead of 2.525 % (simulation: 1.808 %). See `verify/live_measurements.py`.
 
@@ -83,22 +78,25 @@ It is a clean reimplementation of the code behind the paper. _Reproduced_ means 
 | live runs: scored from the stored energies, and replayed in simulation                                      | reproduced                                                              |
 | batches with twice as many jobs as devices                                                                  | reproduced                                                              |
 | other planning objectives                                                                                   | reproduced (the paper's variant)                                        |
-| the paper's tables, the data of its figures, 117 numbers of its text                                        | reproduced from the stored results                                      |
+| the generated instances, and the features the models read                                                    | reproduced; MQLib's own metrics of its graphs and two counts of the FPGA's packing are read as stored |
+| the paper's result tables, its figures with data, 117 numbers of its text, its conclusions                   | reproduced, from the stored and from recomputed results                 |
 | measurement: profile builder                                                                                | written; the FPGA and saving profiles are open                          |
-| call timing, feature extraction and live execution on the devices                                           | open                                                                    |
+| call timing and live execution on the devices                                                               | open                                                                    |
 
 ## Layout
 
 ```
 src/qubo_portfolio/
   data/          the data index, data set descriptions, readers (profiles, instances, batches)
+  instances/     the generator of the paper's instances
+  features/      what the models read of an instance
   gap.py         bounds, gap, the reported loss
   measure/       building performance profiles on a device
   prediction/    call times, decision time, predicted performance profiles
   scheduling/    plans, batches and the planner interface; water-filling, local search, sequencing; baselines/
   fitting/       everything set from data beforehand: timing models, static portfolio, single best solver, model selection
   execution/     simulating a schedule on stored profiles and measured call times
-  evaluation/    batch and job tables, statistics, main table, exact reference, live readings
+  evaluation/    batch and job tables, statistics, main table, exact reference, live readings; the paper's tables, figures and conclusions
 datasets/        which instances each task uses (JSON; instances.json is the master list)
 experiments/     the paper's experiments
 workflow/        Snakemake rules

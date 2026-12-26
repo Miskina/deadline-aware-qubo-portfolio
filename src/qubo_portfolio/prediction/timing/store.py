@@ -93,9 +93,10 @@ def _tree_now(unit: str) -> str:
     return index.tree_hash((inside, index.sha256(f)) for inside, f in index.unit_files(row["path"]))
 
 
-def inputs_current(folder: Path) -> list[str]:
-    """What has changed since the fit (empty: nothing): the data set description, and every input unit, rehashed now. A released unit
-    whose private details were replaced counts as unchanged if it is the released one and was made from the fit's."""
+def inputs_current(folder: Path, features: Path | None = None) -> list[str]:
+    """What has changed since the fit (empty: nothing): the data set description, every input unit, rehashed now, and the tables of a
+    features folder other than the stored one (`features`: where it is now; None: where the fit found it). A released unit whose private
+    details were replaced counts as unchanged if it is the released one and was made from the fit's."""
     from ...data.archives import read_rows
     from ...data.index import sha256
     m = manifest(folder)
@@ -108,6 +109,9 @@ def inputs_current(folder: Path) -> list[str]:
         out.append(f"description {d['name']}")
     out += [u["unit"] for u in m["inputs"]["units"] + m.get("converted", {}).get("units", []) 
             if _tree_now(u["unit"]) not in (u["tree_sha256"], released.get((u["unit"], u["tree_sha256"])))]
+    if computed := m["inputs"].get("features"):
+        root = paths.REPO / computed["folder"] if features is None else features
+        out += [f"features {f}" for f, digest in computed["files"].items() if not (root / f).exists() or sha256(root / f) != digest]
     return out
 
 

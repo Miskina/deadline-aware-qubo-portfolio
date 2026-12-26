@@ -1,10 +1,11 @@
 """Gate of the timing fit: the 22 timing models refitted by this repository with the run's inputs equal the stored
 ones, bit for bit.
 
-    .venv/bin/python tests/gates/gate_timing_fit.py [--refit DIR]
+    .venv/bin/python tests/gates/gate_timing_fit.py [--refit DIR] [--features FOLDER]
 
 DIR is a folder written by `python -m qubo_portfolio.fitting.timing.fit` (rule timing_models); without it the refit runs into
-a temporary folder (about a minute and a half, 4 threads).
+a temporary folder (about a minute and a half, 4 threads). FOLDER: the features it was fitted on, if not the stored ones; every
+check then reads them.
  1 rows        training, validation and test rows and the base runs' rows = the build's datasets (every measured value), and the
                boosters' input matrices = those built from the datasets' feature columns
  2 bases       the refit's base.json bases = the stored ones; linear ones = the build's bases/s0__*.json coefficients
@@ -81,13 +82,15 @@ def their_features(d):
 def main():
     a = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     a.add_argument("--refit", type=Path)
+    a.add_argument("--features", type=Path, default=None)
     args = a.parse_args()
+    computed = [] if args.features is None else ["--features", str(args.features)]
     tmp = None
     if args.refit is None:
         tmp = tempfile.TemporaryDirectory()
         args.refit = Path(tmp.name) / "refit"
         t0 = time.perf_counter()
-        subprocess.run([sys.executable, "-m", "qubo_portfolio.fitting.timing.fit", "--out", str(args.refit)], check=True)
+        subprocess.run([sys.executable, "-m", "qubo_portfolio.fitting.timing.fit", "--out", str(args.refit), *computed], check=True)
         print(f"refit: {time.perf_counter() - t0:.0f} s", flush=True)
     n, bad, first = Counter(), Counter(), {}
 
@@ -103,7 +106,7 @@ def main():
     for spec in fit.RUN_FITS:
         root, cfg, models = build_of(spec)
         folder, stored = args.refit / spec.algorithm / spec.device, paths.TIMING_MODELS / spec.algorithm / spec.device
-        prepared = fit.prepare_configuration(spec)
+        prepared = fit.prepare_configuration(spec, features=args.features)
         mine_base = json.loads((folder / "base.json").read_text())["targets"]
         their_base = json.loads((stored / "base.json").read_text())["targets"]
         for t in ("F", "s"):
@@ -144,7 +147,7 @@ def main():
             for name in m["evaluate"]:
                 split = name.rsplit("_", 1)[1]
                 rows = td.finite(td.training_rows(spec.description, spec.measured_as, split, spec.steps), t)
-                pred = fit.predict(booster, mine_base[t]["base"], tuple(mine_base[t]["columns"]), t, rows, fit.features_of(spec, rows))
+                pred = fit.predict(booster, mine_base[t]["base"], tuple(mine_base[t]["columns"]), t, rows, fit.features_of(spec, rows, features=args.features))
                 ref = common.read_csv(root / "predictions" / f"{m['id']}__{name}.csv").set_index("row_id").predicted
                 ids = spec.measured_as + "|" + rows.key + "|" + rows.encoding
                 ok = len(ref) == len(rows) and np.array_equal(pred, ref.reindex(ids).to_numpy())
@@ -169,7 +172,7 @@ def main():
                   == refit_m["log_error"][t] and refit_m["log_error_full"][t] == mine_q[t], where)
         # 7 manifests
         check("7 refit files intact", store.verify(folder) == [], spec.configuration)
-        check("7 refit inputs current", store.inputs_current(folder) == [], spec.configuration)
+        check("7 refit inputs current", store.inputs_current(folder, args.features) == [], spec.configuration)
         mine_man, conv = store.manifest(folder), store.manifest(stored)
         check("7 fingerprints = the converted manifest's", conv is not None and mine_man is not None
               and mine_man["inputs"]["targets"] == conv["inputs"]["targets"]
@@ -184,7 +187,7 @@ def main():
         check("6 refit margins = protocol.json", tuple(map(float, mine[c])) == tuple(proto[conf]), conf)
     for split in common.SPLITS:
         names = (common.RUN / split / "instances.txt").read_text().split()
-        F_hat, s_hat = timing.run_predict(models, confs, names, [master[x]["pool"] for x in names])
+        F_hat, s_hat = timing.run_predict(models, confs, names, [master[x]["pool"] for x in names], features=args.features)
         F_hat, s_hat = (np.array([float("%.17g" % v) for v in x.ravel()]).reshape(x.shape) for x in (F_hat, s_hat))
         est = common.read_csv(common.RUN / split / "estimates/estimates.csv")
         est = est[est.arm == "lgbm_huber"].set_index(["instance", "configuration"])

@@ -22,7 +22,7 @@ class Play(unittest.TestCase):
         batch = fakes.batch(np.random.default_rng(0), margins=False)
         self.batch, self.planned = batch, 0
         self.batches = {play.Setting(1, "x", 110): [batch.jobs] * 5}
-        self.run: Any = SimpleNamespace(measured=lambda b: Measured(b.F_hat, b.s_hat))
+        self.run: Any = SimpleNamespace(split="validation", measured=lambda b: Measured(b.F_hat, b.s_hat))
         self.truth: Any = SimpleNamespace(reader=lambda b, order: lambda j, c, N: np.full(11, 0.1 * (j + 1)))
 
     def plans(self, c, number, jobs):
@@ -35,8 +35,8 @@ class Play(unittest.TestCase):
         self.assertEqual([b for _, b in out], list(range(5)))
         self.assertEqual([o["both"]["extra"]["number"] for o in out.values()], list(range(5)))
         o = out[play.Setting(1, "x", 110), 3]
-        self.assertEqual((o["both"]["values"], o["both"]["calls"]), ([0.1, 0.2], [1, 1]))
-        self.assertEqual((o["one"]["values"], o["one"]["calls"]), ([0.1, float(self.batch.zero_values[1])], [1, 0]))   # no call: the zero assignment
+        self.assertEqual((o["both"]["values"], [c[:5] for c in o["both"]["calls"]]), ([0.1, 0.2], [[0, 0, 0, "c0", 2], [1, 1, 0, "c1", 1]]))
+        self.assertEqual((o["one"]["values"], [c[0] for c in o["one"]["calls"]]), ([0.1, float(self.batch.zero_values[1])], [0]))   # no call: the zero assignment
 
     def test_finished_cells_are_kept_for_the_same_code_only(self) -> None:
         with tempfile.TemporaryDirectory() as d:
@@ -47,6 +47,29 @@ class Play(unittest.TestCase):
             self.assertEqual(play.play(refuse, self.batches, self.run, self.truth, Path(d), "code", workers=1), first)
             with self.assertRaises(AssertionError):
                 play.play(refuse, self.batches, self.run, self.truth, Path(d), "other code", workers=1)
+
+    def test_a_kept_cell_belongs_to_its_batches_and_split(self) -> None:
+        (c, members), = self.batches.items()
+        key = play.cell_key("code", "validation", c, members)
+        self.assertEqual(key, play.cell_key("code", "validation", c, list(members)))
+        reordered = [members[0][::-1], *members[1:]]
+        for other in (("code", "validation", c, reordered), ("code", "test", c, members),
+                      ("code", "validation", c, members[:-1])):
+            self.assertNotEqual(key, play.cell_key(*other))
+
+        def refuse(*_):
+            raise AssertionError("planned again")
+        with tempfile.TemporaryDirectory() as d:
+            play.play(self.plans, self.batches, self.run, self.truth, Path(d), "code", workers=1)
+            with self.assertRaises(AssertionError):
+                play.play(refuse, {c: reordered}, self.run, self.truth, Path(d), "code", workers=1)
+
+    def test_a_run_that_was_stopped_gives_the_same_as_one_that_was_not(self) -> None:
+        batches = {play.Setting(1, "x", B): [self.batch.jobs] * 3 for B in (110, 120)}
+        with tempfile.TemporaryDirectory() as d:
+            whole = play.play(self.plans, batches, self.run, self.truth, Path(d), "code", workers=1)
+            (Path(d) / "1_x_120.json").unlink()
+            self.assertEqual(play.play(self.plans, batches, self.run, self.truth, Path(d), "code", workers=1), whole)
 
 
 class Provenance(unittest.TestCase):

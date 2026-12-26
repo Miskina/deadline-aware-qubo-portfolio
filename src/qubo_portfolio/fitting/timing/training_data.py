@@ -30,6 +30,7 @@ SA_KIND = {"mqlib": "mqlib", "native_a": "native_set_a_n1000"}      # an SA run'
 VARIANT = {"bSB": "ballistic", "dSB": "discrete", "tabu": "tabu"}   # algorithm -> the SB runner's variant
 RUNS = 1024
 SPARSE_MAX_DENSITY = 0.5
+SPLITS = ("train", "valid", "test")
 COLUMNS = ["key", "kind", "pool", "instance", "encoding", "layout", "production", "n", "m", "nnz", "density", "num_samples",
            "steps", "F_ms", "s_ms", "run"]
 
@@ -104,7 +105,7 @@ def measurements(runs: Sequence[str], measured_as: str, steps: int | None | Mapp
 
 def _split_lists(folder: Path) -> dict[str, str]:
     out: dict[str, str] = {}
-    for name in ("train", "valid", "test"):
+    for name in SPLITS:
         for x in (folder / f"{name}.txt").read_text().split():
             if x in out:
                 raise ValueError(f"{folder}: {x} is in two splits")
@@ -171,23 +172,24 @@ def finite(rows: pd.DataFrame, target: str) -> pd.DataFrame:
 
 @dataclass(frozen=True)
 class FeatureSet:
-    """A named table of instance features: `table(rows, data)` one row per row of `rows`, named in attrs["feature_set"];
-    `files` the files it is read from (under paths.DATA)."""
+    """A named table of instance features: `table(rows, data, features)` one row per row of `rows`, named in attrs["feature_set"];
+    `files` the files it is read from under paths.DATA, `computed` those of a features folder (None: the stored one)."""
     name: str
-    table: Callable[[pd.DataFrame, Path], pd.DataFrame]
+    table: Callable[[pd.DataFrame, Path, Path | None], pd.DataFrame]
     files: tuple[Path, ...]
+    computed: tuple[Path, ...]
     reproduction_only: bool
 
 
-def _run_graph_metrics(rows: pd.DataFrame, data: Path = paths.DATA) -> pd.DataFrame:
-    f = run_features(list(rows.instance), list(rows.pool), data)
+def _run_graph_metrics(rows: pd.DataFrame, data: Path = paths.DATA, features: Path | None = None) -> pd.DataFrame:
+    f = run_features(list(rows.instance), list(rows.pool), data, features)
     f.attrs["feature_set"] = "run_graph_metrics"
     return f
 
 
 FEATURE_SETS = {"run_graph_metrics": FeatureSet(
     "run_graph_metrics", _run_graph_metrics,
-    (paths.GRAPH_METRICS_MQLIB, paths.GRAPH_METRICS_GENERATED, paths.HOT_SHARE, paths.FPGA_STREAMED_WORK), reproduction_only=True)}
+    (paths.GRAPH_METRICS_MQLIB, paths.FPGA_STREAMED_WORK), (paths.GRAPH_METRICS_GENERATED, paths.HOT_SHARE), reproduction_only=True)}
 EXTRAS = ("deg_cv", "hot_share", "fpga_vectors", "fpga_n_pad")   # columns a model takes only when its spec names them
 ENGINEERED = ("log_n", "log_nnz", "log_n2lnn", "density_eng", "full")
 

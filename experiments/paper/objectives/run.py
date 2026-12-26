@@ -3,7 +3,7 @@
     python -m experiments.paper.objectives.run results/paper_quick/objectives/validation --workers 4
     python -m experiments.paper.objectives.run results/paper_full/objectives/validation --models results/paper_full/models
 
-The folder is results/<version>/<experiment>/<split>. Without --models it plans with the paper's stored models."""
+The folder is results/<version>/<experiment>/<split>. Without --models and --features it plans with the paper's stored ones."""
 import argparse
 import shutil
 from collections.abc import Iterator
@@ -80,15 +80,16 @@ def main() -> None:
     a = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     a.add_argument("out", type=Path)
     a.add_argument("--models", type=Path, default=paths.MODELS, help="the folder with timing/ and performance/")
+    a.add_argument("--features", type=Path, default=paths.FEATURES, help="the folder of the features the models read")
     a.add_argument("--workers", type=int, default=4)
     a.add_argument("--limit", type=int, help="only the first batches of every cell (a trial, not the study)")
     args = a.parse_args()
     reads, version = Reads(setup.HERE), args.out.resolve().parents[1].name
-    run = inputs.StoredRun(setup.SPLIT, args.models)
+    run = inputs.StoredRun(setup.SPLIT, args.models, args.features)
     prediction = inputs.predictions(run, (FOREST,), workers=args.workers)[FOREST]
     batches = {play.Setting(*c): b[:args.limit] for c, b in setup.all_batches().items()}
     parts = args.out.with_name(args.out.name + ".parts")
-    outcomes = play.play(plans(run, prediction, Times(run)), batches, run, inputs.Truth(run, args.workers), parts, f"{reads.fingerprint(args.models)} {args.limit}", args.workers)
+    outcomes = play.play(plans(run, prediction, Times(run)), batches, run, inputs.Truth(run, args.workers), parts, f"{reads.fingerprint(args.models / "timing", args.models / "performance", args.features)} {args.limit}", args.workers)
     b, j, extra = play.tables(outcomes, batches, setup.STUDY, setup.SPLIT, version, stored_run.families(), inputs.references(run.pool, args.workers))
     made = reads.record(without=parts)
     write.write(args.out, b, j, Manifest(version, setup.STUDY, "simulated", made["inputs"], {}, [], list(setup.ROWS), sum(map(len, batches.values())), {},

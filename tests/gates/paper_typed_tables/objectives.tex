@@ -1,0 +1,12 @@
+\begin{tabular}{lrrrr}
+\toprule
+& \multicolumn{2}{c}{$|\Jobs|=|\Devs|$} & \multicolumn{2}{c}{$|\Jobs|=2|\Devs|$}\\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+Planning objective & One call & Several & One call & Several\\
+\midrule
+Maximum regret on the average profile & 0.170 & 0.136 & 0.362 & 0.327\\
+$\max_j\mathbb E[Z_j]$ with tie-breaking & 0.170 & 0.124 & 0.366 & 0.317\\
+$\max_j\mathbb E[Z_j]$ without tie-breaking & --- & 0.142 & --- & 0.392\\
+$\mathbb E[\max_j Z_j]$ (chosen) & 0.168 & 0.120 & 0.366 & 0.305\\
+\bottomrule
+\end{tabular}

@@ -14,8 +14,6 @@ import json
 import sys
 import time
 from collections import Counter
-from concurrent.futures import ProcessPoolExecutor
-from multiprocessing import get_context
 from pathlib import Path
 
 import numpy as np
@@ -37,8 +35,6 @@ from qubo_portfolio.scheduling.sequencing import LaunchOrder  # noqa: E402
 BUILD = paths.BUILD_CONFIG.parent
 MACHINE = {"timing_m1": "m1", "timing_m2": "m2", "timing_fpga": "fpga"}
 DOUBLE = {"cpu_gpu": 4, "cpu_gpu_strix": 6, "cpu_gpu_strix_fpga": 8}   # the layouts of the run's larger-batches study
-CHUNK = 60
-_W = {}
 
 
 class Checks:
@@ -97,22 +93,11 @@ def check_inputs(check, jobs):
                 check("2x batches = larger_batches/jobs.csv.gz", x, y, f"{split} {layout} {b}")
 
 
-def tune_task(task):
-    return _W["tuning"].losses(*task)
-
-
 def tune(check, tuning, budgets, limit):
     """The mean loss table of every layout and deadline, in the run's order."""
-    tasks = []
-    for layout, types in tuning.layouts.items():
-        members = list(enumerate(batches.stored("training_batches", "train", len(types))))[:limit or None]
-        tasks += [(layout, B, dict(members[a:a + CHUNK])) for B in budgets for a in range(0, len(members), CHUNK)]
-    _W["tuning"] = tuning
     t0 = time.perf_counter()
-    with ProcessPoolExecutor(min(common.WORKERS, 4), mp_context=get_context("fork")) as ex:
-        losses = pd.concat(ex.map(tune_task, tasks), ignore_index=True)
-    print(f"  tuning: {len(losses)} (batch, recipe) losses in {time.perf_counter() - t0:.0f} s", flush=True)
-    means = st.mean_losses(losses)
+    means = st.tune(tuning, budgets, min(common.WORKERS, 4), limit or None)
+    print(f"  tuning: {len(means)} mean losses in {time.perf_counter() - t0:.0f} s", flush=True)
     chosen = st.choose(means)
     if not limit:
         for what, mine in (("train_means.csv", means), ("choice.csv", chosen)):

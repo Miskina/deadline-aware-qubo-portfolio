@@ -16,8 +16,8 @@ SPLITS = ("train", "validation", "test")
 class Setup:
     """records: the paper's instances (name, pool, n, family, split); generated: their generator metadata by instance; live: names run
     live; single, double: per split {layout: number of batches} with D and 2D jobs; ranks: the selection's table; recipes: the static
-    portfolio's pattern and algorithms per layout and deadline; tuning: the performance
-    build's selection.json; trees, k: of the fitted models; draws: runs per stored count; trace_end: Figure 2's last count."""
+    portfolio's pattern and algorithms per layout and deadline; trials, leaf: the forest's search and the smallest leaf it chose; trees, k: of
+    the fitted models; models: where these are; draws: runs per stored count; trace_end: Figure 2's last count."""
     records: pd.DataFrame
     generated: pd.DataFrame
     live: Sequence[str]
@@ -25,9 +25,11 @@ class Setup:
     double: Mapping[str, Mapping[str, int]]
     ranks: pd.DataFrame
     recipes: Sequence[str]
-    tuning: Mapping[str, dict]
+    trials: int
+    leaf: int
     trees: int
     k: int
+    models: str
     draws: int
     trace_instance: str
     trace_end: int
@@ -71,17 +73,15 @@ def _batches(s: Setup) -> list[Number]:
 
 
 def _selection(s: Setup) -> list[Number]:
-    best, source = s.ranks.iloc[0], "run/validation/match (= run/selection/ranks.csv, gate_selection)"
-    t, tuning = s.tuning["et_q_plain"], "processed/performance_models/build/tuning/selection.json"
-    chosen = t["selected"]["values"]
+    best, source = s.ranks.iloc[0], "main/validation"
     return [
         Number(RESULTS, "It ranked first in 23 of the 30 combinations", "23", str(int(best.cells_first)), "cells where the chosen pair has the lowest mean validation batch loss", source),
         Number(RESULTS, r"(1.23, \cref{tab:selection})", "1.23", f"{best.mean_rank:.2f}", "its mean rank over the cells", source),
         Number(RESULTS, "among the seven candidates", "seven", {7: "seven"}.get(len(s.ranks), str(len(s.ranks))), "candidates", source),
-        Number(APP_SETUP, "with every job on every device was chosen in every layout at every deadline", "every", "every" if all(r.startswith("all:") for r in s.recipes) and len(s.recipes) == 30 else str(sorted(set(s.recipes))), "static portfolio's recipes that split every device's time equally among all jobs", "evidence/baselines/test/choice.csv (= gate_static)"),
-        Number(APP_SETUP, "The forest is tuned by Bayesian optimisation with 25 trials", "25", str(t["n_trials"]), "trials", tuning),
-        Number(APP_SETUP, "The chosen hyperparameters are 100 trees and leaves of one for the forest", "100 trees and leaves of one", f"{s.trees} trees and leaves of {'one' if chosen['min_samples_leaf'] == 1 else chosen['min_samples_leaf']}", "trees of the stored forest; its selected smallest leaf", tuning + ", processed/models/performance/forest.npz"),
-        Number(APP_SETUP, "and $k=7$ for $k$NN", "7", str(s.k), "neighbours of the stored kNN", "processed/models/performance/knn.npz"),
+        Number(APP_SETUP, "with every job on every device was chosen in every layout at every deadline", "every", "every" if all(r.startswith("all:") for r in s.recipes) and len(s.recipes) == 30 else str(sorted(set(s.recipes))), "static portfolio's recipes that split every device's time equally among all jobs", s.models),
+        Number(APP_SETUP, "The forest is tuned by Bayesian optimisation with 25 trials", "25", str(s.trials), "trials", s.models),
+        Number(APP_SETUP, "The chosen hyperparameters are 100 trees and leaves of one for the forest", "100 trees and leaves of one", f"{s.trees} trees and leaves of {'one' if s.leaf == 1 else s.leaf}", "trees of the forest; its selected smallest leaf", s.models),
+        Number(APP_SETUP, "and $k=7$ for $k$NN", "7", str(s.k), "neighbours of the kNN", s.models),
         Number(SETUP, "all of the 1,024 energies of the sampled solutions", "1,024", f"{s.draws:,}", "runs per stored count (Figure 2's instance)", "raw/figure_traces"),
         Number(PROBLEM, r"one call planned for 2{,}464 iterations", r"2{,}464", f"{s.trace_end:,}".replace(",", "{,}"), "last iteration of Figure 2's long calls", "raw/figure_traces")]
 

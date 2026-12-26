@@ -34,6 +34,10 @@ SPLITS_MAXCUT = PROCESSED / "splits/mqlib"                 # {train,valid,test}.
 SPLITS_GENERATED = PROCESSED / "splits/generated"          # {train,valid,test}.txt
 REFITS = RESULTS / "refit"                                 # refitted models, one folder per fit (never the stored ones)
 PERFORMANCE_MODELS = MODELS / "performance"                           # forest, kNN, standardiser, training instances
+INSTANCES = RAW / "instances"                                          # generated/, mqlib/, metadata/; made again: results/<version>/instances
+GENERATED_INSTANCES = INSTANCES / "generated"
+MQLIB_GRAPHS = INSTANCES / "mqlib"                                     # MQLib's Max-Cut graphs (scripts/download_mqlib.py)
+FEATURES = PROCESSED / "features"                                      # what is computed from the instances; made again: results/<version>/features
 BOUNDS = PROCESSED / "bounds"                                         # L_Q and C_Q, one table per pool (layout.path("bounds", pool))
 EXPECTED_ENERGY = BOUNDS / "expected_energy.csv"                       # E_rand of every instance (verify/expected_energy.py)
 FEATURE_TIMES = RAW / "timings/features/hot_share_2026-11-12/medians.csv"   # each instance's feature extraction, ms
@@ -55,10 +59,10 @@ LIVE_READINGS = RESULTS / "live_readings"                             # <date>/<
 # Reproduction only: the run's outside tables, read where the stored results must be matched.
 JUMP_COUNTS = RAW / "reproduction/profile_grids/jump_counts_2026-11-23.csv"   # the jump targets of the paper's grid rule (B1)
 MQLIB_INFO = RAW / "instances/metadata/mqlib_info.csv"                       # n and m of the Max-Cut graphs (m with zero weights)
-GENERATED_GENERATOR = RAW / "instances/metadata/generated_generator.csv"     # n_nodes, n_edges of the generated instances
+GENERATED_GENERATOR = INSTANCES / "metadata/generated_generator.csv"         # settings, n_nodes, n_edges of the generated instances
 GRAPH_METRICS_MQLIB = RAW / "graph_metrics/mqlib.csv"                        # the 72 MQLib metrics of the Max-Cut graphs
-GRAPH_METRICS_GENERATED = PROCESSED / "features/graph_metrics/generated.csv"  # the same of the generated coupling graphs
-HOT_SHARE = PROCESSED / "features/hot_share/hot_share.csv"                   # SA's hot_share
+GRAPH_METRICS_GENERATED = FEATURES / "graph_metrics/generated.csv"           # the same of the generated instances
+HOT_SHARE = FEATURES / "hot_share/hot_share.csv"                             # SA's hot_share
 FPGA_STREAMED_WORK = RAW / "timings/fpga/streamed_work_2026-10-24.csv"       # the FPGA's streamed work
 PAPER_RECORDS = RAW / "reproduction/paper"                                   # the paper's printed records
 SIM_NUMBERS = PAPER_RECORDS / "sim_numbers.txt"                              # the simulated numbers of the text (sim_numbers.py)
@@ -73,3 +77,13 @@ DEVICE_CHECKS = RAW / "device_checks"                                        # a
 def within(data: Path, path: Path) -> Path:
     """The file `path` (a name of this module under DATA) under the data root `data`; `path` itself when data is DATA."""
     return Path(data) / path.relative_to(DATA)
+
+
+def qubo_features(pool: str) -> Path:
+    """The features the forest and the kNN read, one table per pool."""
+    return FEATURES / f"qubo/{pool}.csv"
+
+
+def feature_table(path: Path, features: Path | None = None, data: Path = DATA) -> Path:
+    """The table `path` (a name under FEATURES) in the folder `features`; None: the stored folder of the data root `data`."""
+    return (within(data, FEATURES) if features is None else Path(features)) / path.relative_to(FEATURES)

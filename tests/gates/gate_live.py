@@ -6,7 +6,7 @@
 A  from the stored energies and clocks: per call the value and whether it was read, and the stored profile's value at its N; per job
    the value; per batch start, end and lateness = the run's score_*.csv
 B  the simulation of every plan from the live start, and both losses = the stored readings (jobs, batches)
-C  the readings' means and paired intervals as printed; the 40 cells of the paper's live table; live_decision's loss.csv; the
+C  the readings' means and paired intervals as printed; the lines of the paper's live table; live_decision's loss.csv; the
    live files of results/numbers
 """
 import sys
@@ -21,21 +21,20 @@ import pandas as pd
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import common  # noqa: E402
+from paper_inputs import TYPED, table_lines  # noqa: E402
 
 from qubo_portfolio import gap, paths  # noqa: E402
-from qubo_portfolio.data import portfolio, profiles  # noqa: E402
+from qubo_portfolio.data import profiles  # noqa: E402
 from qubo_portfolio.evaluation import live  # noqa: E402
 from qubo_portfolio.evaluation.experiment import inputs  # noqa: E402
 from qubo_portfolio.evaluation.loss import job_loss  # noqa: E402
+from qubo_portfolio.evaluation.paper import study_tables  # noqa: E402
 from qubo_portfolio.evaluation.results.run import LIVE, LIVE_METHODS  # noqa: E402
 from qubo_portfolio.evaluation import export  # noqa: E402
 from qubo_portfolio.evaluation.statistics.bootstrap_as_run import sequential_intervals  # noqa: E402
-from qubo_portfolio.scheduling.problem import RANK, Batch  # noqa: E402
+from qubo_portfolio.scheduling.problem import RANK  # noqa: E402
 
 CHOSEN, KEY = "et_q_plain x cp_Et", ["method", "layout", "budget_ms", "batch"]
-TABLE = {   # the paper's live table (sections/06-results.tex, tab:q4): live loss, simulated loss, late %, largest delay %
-    "validation": ["0.292 0.282 52.2 7.79", "0.158 0.163 38.9 3.56", "0.118 0.121 24.4 1.41", "0.100 0.103 19.4 1.61", "0.082 0.087 15.0 0.24"],
-    "test": ["2.525 1.808 62.8 7.47", "0.182 0.185 53.9 2.64", "0.137 0.135 25.6 0.39", "0.122 0.116 25.0 0.46", "0.097 0.102 16.7 0.19"]}
 
 
 class Tally:
@@ -59,11 +58,7 @@ def study(item):
     run = common.Run(split)
     folders = sorted(p.parent for p in (paths.RAW / "live" / date / split).glob("*/plan.json"))
 
-    def batch_of(layout, jobs, deadline_ms, planning_ms):
-        rows = [run.position[n] for n in jobs]
-        return Batch(jobs, run.layouts[layout], tuple(run.configurations), portfolio.accepts(layout), run.F_hat[rows], run.s_hat[rows],
-                     run.margins, run.granularity, run.v0[rows], deadline_ms, planning_ms)
-    plans = {f: live.read_plan(f, batch_of) for f in folders}
+    plans = {f: live.read_plan(f, run.batch_of) for f in folders}
     names = sorted({j for _, sent in plans.values() for b in sent for j in b.batch.jobs})
     bounds = {n: gap.bound(run.pool[n], n) for n in names}
     zero = {n: float(run.v0[run.position[n]]) for n in names}
@@ -145,12 +140,16 @@ def main():
             line = next(ln for ln in lines if ln.startswith(str(m)))
             T.many("C printed means", [round(x, 3) for x in (*g.loss_live, *g.loss_sim)], map(float, line.removeprefix(str(m)).split()))
         out[(date, split)] = W, M, late
+    runs = {}
+    for split in common.SPLITS:
+        W, _, late = out[(LIVE["on_clock"], split)]
+        both = W.loc[CHOSEN].join(late.set_index(["layout", "budget_ms", "batch"]).late_ms, validate="one_to_one")
+        runs[split] = both.rename_axis(["layout", "deadline_ms", "batch"])
+    T.many("C the paper's live table, lines", study_tables.live_table(runs).splitlines(), table_lines(TYPED / "live.tex"))
     stored = common.read_csv(paths.LIVE_DECISION / "loss.csv", dtype=str)
     for split, tag in common.SPLITS.items():
-        _, M, late = out[(LIVE["on_clock"], split)]
-        M, L = M.loc[CHOSEN], live.lateness(late)
-        T.many("C the paper's live table, 40 cells", [x for B in M.index for x in (f"{M.loss_live[B]:.3f}", f"{M.loss_sim[B]:.3f}", f"{L.share[B]:.1f}", f"{L.longest[B]:.2f}")],
-               " ".join(TABLE[split]).split())
+        _, M, _ = out[(LIVE["on_clock"], split)]
+        M = M.loc[CHOSEN]
         before = out[(LIVE["preplanned"], split)][1].loc[CHOSEN]
         s = stored[(stored.split == tag) & (stored.batches_used == "all")]
         for column, x in (("loss_live", M.loss_live), ("loss_sim", M.loss_sim), ("loss_live_before", before.loss_live), ("loss_sim_before", before.loss_sim)):

@@ -7,9 +7,10 @@ import numpy as np
 import pandas as pd
 
 from qubo_portfolio.data.profiles import Profile
-from qubo_portfolio.evaluation.paper import (comparison_tables, contrasts, decision_times, device_check, drawing, energy_examples, figures,
-                                             instance_table, maximum_regret, style)
-from qubo_portfolio.evaluation.paper.numbers import Number, listed, span
+from qubo_portfolio.evaluation.export import METHODS
+from qubo_portfolio.evaluation.paper import (change_figures, comparison_tables, contrasts, decision_times, device_check, drawing, energy_examples, figures,
+                                             instance_table, maximum_regret, reachable, readable, study_tables, style, tie_order)
+from qubo_portfolio.evaluation.paper.numbers import Number, listed, rows, span
 from qubo_portfolio.evaluation.results.tables import Policy
 from qubo_portfolio.execution.simulate import Measured
 from qubo_portfolio.scheduling.problem import Batch, Call
@@ -39,8 +40,10 @@ class Style(unittest.TestCase):
         self.assertEqual(span([54.4, 40.9, 47]), "41--54")
         good, bad = (Number("f.tex", "by 41--54 points", "41--54", ours, "h|w", "s") for ours in ("41--54", "41--55"))
         self.assertTrue(good.equal and not bad.equal)
-        self.assertIn(r"h\|w", listed([good, bad]))
-        self.assertIn("**no**", listed([good, bad]))
+        text = listed([good, bad])
+        self.assertEqual(text.splitlines()[0], "1 of the 2 numbers in the paper's text are the same here")
+        self.assertIn("41--55   DIFFERS: the paper has 41--54", text)
+        self.assertEqual(rows([good, bad]).same.to_list(), [True, False])
         with self.assertRaises(ValueError):
             Number("f.tex", "a quote without it", "41", "41", "", "")
 
@@ -122,7 +125,6 @@ class Figures(unittest.TestCase):
         a, b = figures.trace_and_profile(trace, profile, (0., 1.), (0., 10.))
         self.assertTrue(np.allclose(a, [90, 80, 70]))
         self.assertTrue(np.allclose(b, [50, np.nan, 10], equal_nan=True))
-        self.assertEqual(figures.trace_lines("SA", a, b)[1], "SA,2,80,")
 
     def test_call_allocation_and_device_time(self):
         rows = [("cpu_gpu", 500, 0, "g", c, ms) for c, ms in (("SA/CPU", 10.), ("SA/CPU@strix", 20.))] + [("cpu_gpu", 500, 0, "q", "SA/CPU", 5.)]
@@ -139,9 +141,61 @@ class Figures(unittest.TestCase):
         x = pd.DataFrame([(p, t, c, 50.) for p in ("Max-Cut", "generated") for t in (.5, 1.) for c in ("tabu", "SA")],
                          columns=pd.Index(["pool", "deadline_s", "category", "share_percent"]))
         with tempfile.TemporaryDirectory() as d:
-            drawing.shares(x).savefig(Path(d) / "x.pdf")
-            self.assertGreater((Path(d) / "x.pdf").stat().st_size, 0)
-        drawing.plt.close("all")
+            for name in ("one.pdf", "two.pdf"):
+                drawing.save(drawing.shares(x, drawing.WINNERS), Path(d) / name, drawing.PLAIN)
+            self.assertTrue((Path(d) / "one.pdf").read_bytes().startswith(b"%PDF-"))
+            self.assertEqual((Path(d) / "one.pdf").read_bytes(), (Path(d) / "two.pdf").read_bytes())
+        with self.assertRaises(ValueError):
+            drawing.shares(x, drawing.CALLS)
+
+    def test_changes_between_policies(self):
+        i = observations()
+        T = pd.DataFrame({m: v for m, v in zip(change_figures.METHODS, (5., 4., 3., 1., 4.5))}, index=i)   # static, greedy, water-filling, chosen, empty start
+        families = pd.Series([f"f{b % 5}" for b in i.get_level_values("batch")], index=i)
+        x = change_figures.policy_effects(T, families)
+        self.assertEqual(x.groupby("panel").reduction_mean_pp.unique().map(lambda v: [round(float(k), 9) for k in v]).to_dict(), {"a": [4], "b": [1], "c": [2]})
+        y = change_figures.paired_changes(T).set_index(["deadline_s", "start", "direction"]).sort_index(kind="stable")
+        better = y.loc[(.5, "water-filling start (chosen)", "improvement")]
+        self.assertEqual(better.change_threshold_pp.to_list(), [.001, 2])
+        self.assertTrue(np.allclose(better.share_of_batches_percent, [100, 0]))
+        worse = y.loc[(.5, "empty start", "deterioration")]
+        self.assertEqual(worse.change_threshold_pp.to_list(), [.001, 1.5])
+
+    def test_winners_of_a_single_call(self):
+        gaps = {"a": {"SA": 0., "tabu": .5, "bSB": .5, "dSB": .5}, "b": dict.fromkeys(("SA", "tabu", "bSB", "dSB"), .1), "c": {"SA": .1, "tabu": .1, "bSB": .5, "dSB": .5}}
+        found = reachable.Reachable({}, {n: {a: np.full(5, v) for a, v in g.items()} for n, g in gaps.items()})
+        x = reachable.winners(found, {"a": "mqlib", "b": "mqlib", "c": "generated"}, dict.fromkeys(gaps, (0., 1.)))
+        n = x.loc[x.deadline_s == .5].set_index(["pool", "category"]).instances
+        self.assertEqual(n[n > 0].to_dict(), {("Max-Cut", "SA"): 1, ("Max-Cut", "all four tied"): 1, ("generated", "2-3 tied"): 1})
+
+
+class StudyTables(unittest.TestCase):
+    def test_live(self):
+        i = pd.MultiIndex.from_product([["cpu_gpu", "cpu_gpu_strix"], style.DEADLINES, range(2)], names=contrasts.OBSERVATION)
+        runs = pd.DataFrame({"loss_live": .25, "loss_sim": .125, "late_ms": [0., 5.] * 10}, index=i)
+        self.assertIn(r"0.5~s & 0.250 & 0.125 & 50.0 & 1.00 & 0.250 & 0.125 & 50.0 & 1.00 \\", study_tables.live_table({"validation": runs, "test": runs}))
+
+    def test_cells_rounded_twice_are_named(self):
+        rows_ = [(g, m, B, -.0188 if g == "batch" else .001, 1.) for g in study_tables.GROUPS for m, B in study_tables.COMPARED]
+        x = pd.DataFrame(rows_, columns=pd.Index(["grouping", "method", "deadline_ms", "low", "high"]))
+        self.assertEqual(study_tables.rounded_twice(x), [])
+        self.assertIn("Batch & $-18.84$", study_tables.bootstrap_groups(x.assign(low=-.018834728)))
+        notes = study_tables.rounded_twice(x.assign(low=x.low.where(x.low > 0, -.018834728)))
+        self.assertEqual(len(notes), len(study_tables.COMPARED))
+        self.assertIn("the value is -18.834728", notes[0])
+
+    def test_as_text(self):
+        latex = style.tabular("lrr", [r" & \multicolumn{2}{c}{both loads} \\", r"\cmidrule(lr){2-3}", r"Policy & 0.5~s & 1~s \\"], [r"\textbf{x} & $-1{,}000$ & 5\% \\", style.RULE, style.section("rest", 3)])
+        self.assertEqual(readable.as_text(latex).splitlines(), ["         both loads", "Policy   0.5 s  1 s", "-------------------", "x *     -1,000   5%", "-------------------", "rest"])
+
+    def test_tie_order_is_read_for_water_filling_only(self):
+        ids = [METHODS[m].id for m in (style.WATER_FILLING, style.CHOSEN)]
+        jobs = pd.DataFrame([(p, "cpu_gpu", 500, 0, n, k) for p in ids for k, n in enumerate("ab")], columns=pd.Index([*tie_order.JOB, "position"]))
+        with tempfile.TemporaryDirectory() as d:
+            jobs.assign(source_order=1 - jobs.position).to_csv(Path(d) / "jobs.csv.gz", index=False)
+            self.assertEqual(tie_order.paper_order(jobs, Path(d)).source_order.to_list(), [1, 0, 0, 1])
+            with self.assertRaises(ValueError):
+                tie_order.paper_order(jobs.assign(batch=1), Path(d))
 
 
 class Sources(unittest.TestCase):

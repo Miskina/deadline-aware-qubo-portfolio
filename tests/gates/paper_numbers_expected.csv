@@ -1,0 +1,118 @@
+file,quote,printed
+sections/05-setup.tex,"MQLib & 1,403 & 306 & 316 & 2,025","1,403 & 306 & 316 & 2,025"
+sections/05-setup.tex,"generated & 1,429 & 350 & 350 & 2,129","1,429 & 350 & 350 & 2,129"
+sections/05-setup.tex,"together & 2,832 & 656 & 666 & 4,154","2,832 & 656 & 666 & 4,154"
+sections/05-setup.tex,"with 50 to 1,000 vertices","50 to 1,000"
+sections/01-introduction.tex,"instances with up to 1,000 variables","1,000"
+sections/05-setup.tex,The generator combines fourteen graph families,fourteen
+sections/05-setup.tex,with ten distributions of coupling magnitudes,ten
+appendix/b-setup.tex,"Of the 2,129 problem instances 1,890 have linear terms","2,129 problem instances 1,890"
+sections/05-setup.tex,we sample 30 instances per pool,30
+sections/05-setup.tex,with at least 100 variables,100
+sections/01-introduction.tex,a generated problem instance ($n=218$),218
+sections/01-introduction.tex,a Max-Cut problem instance ($n=706$),706
+sections/03-problem-setting.tex,"one Max-Cut problem instance ($n=500$, training split)",500
+sections/05-setup.tex,"For the 666 instances in the test split this gives 333 pairs, 222 triples and 166 groups of four","333 pairs, 222 triples and 166"
+sections/05-setup.tex,"This gives 1,609 layout--batch combinations per deadline","1,609"
+sections/05-setup.tex,"gives 166 groups of four, 111 of six and 83 of eight","166 groups of four, 111 of six and 83"
+sections/05-setup.tex,or 360 combinations per deadline,360
+appendix/c-results.tex,"have 164, 109 and 82 validation batches and 166, 111 and 83 test batches","164, 109 and 82 validation batches and 166, 111 and 83"
+appendix/c-results.tex,Validation (355 batches per deadline),355
+sections/06-results.tex,It ranked first in 23 of the 30 combinations,23
+sections/06-results.tex,"(1.23, \cref{tab:selection})",1.23
+sections/06-results.tex,among the seven candidates,seven
+appendix/b-setup.tex,with every job on every device was chosen in every layout at every deadline,every
+appendix/b-setup.tex,The forest is tuned by Bayesian optimisation with 25 trials,25
+appendix/b-setup.tex,The chosen hyperparameters are 100 trees and leaves of one for the forest,100 trees and leaves of one
+appendix/b-setup.tex,and $k=7$ for $k$NN,7
+sections/05-setup.tex,"all of the 1,024 energies of the sampled solutions","1,024"
+sections/03-problem-setting.tex,"one call planned for 2{,}464 iterations","2{,}464"
+sections/00-abstract.tex,by 41--54\% relative to a static portfolio,41--54\%
+sections/08-conclusion.tex,reduced mean batch loss by 41--54\% relative to the static portfolio,41--54\%
+sections/06-results.tex,batch loss by 41--54\% relative to the static portfolio across the five deadlines,41--54\%
+sections/06-results.tex,The advantage holds in all six layouts,six
+sections/06-results.tex,reduces mean maximum regret by 74--83\%,74--83\%
+sections/06-results.tex,stays above zero at every deadline,every
+sections/06-results.tex,"At deadlines of 1~s or longer, both changes reduce mean loss and the intervals",1~s or longer
+sections/06-results.tex,closes 94.2\% of the gap,94.2
+sections/06-results.tex,at 0.5~s and 84.3\% at 5~s,84.3
+sections/06-results.tex,narrows from 0.155 to 0.052 percentage points,0.155 to 0.052
+appendix/c-results.tex,than the three baselines in all 30 combinations,30
+appendix/c-results.tex,and than water-filling in 29.,29
+appendix/c-results.tex,lower mean loss than $k$NN at all five deadlines,five
+appendix/c-results.tex,Only at 5~s does the family bootstrap interval exclude zero,5~s
+sections/06-results.tex,The worst 1\% of batches account for about a fifth,a fifth
+sections/06-results.tex,its advantage over the static portfolio persists when they are excluded under either policy,persists
+sections/06-results.tex,the median paired change is always zero,zero
+sections/06-results.tex,by more than 0.1 percentage points on 11.6\%,11.6
+sections/06-results.tex,rises by that much on only 1.1\%,1.1
+sections/06-results.tex,roughly doubles from 1.1\% to 2.3\%,1.1\% to 2.3\%
+sections/06-results.tex,standard deviation of batch loss falls by 4--31\%,4--31
+sections/06-results.tex,of batch loss by 15--55\% relative to the empty start,15--55
+sections/06-results.tex,99th percentile falls from 1.37\% to 0.89\%,1.37\% to 0.89\%
+tables/distribution_rows.tex,better on (\%) & 54 & 49 & 43 & 39 & 35,54 & 49 & 43 & 39 & 35
+tables/distribution_rows.tex,worse on (\%) & 4 & 4 & 3 & 2 & 3,4 & 4 & 3 & 2 & 3
+sections/06-results.tex,multiple calls to 54--57\% of Max-Cut jobs,54--57
+sections/06-results.tex,and 13--16\% of generated jobs,13--16
+sections/06-results.tex,is 0.78 device-seconds per generated job,0.78
+sections/06-results.tex,and 3.99 per Max-Cut job,3.99
+sections/06-results.tex,"over the 1,007 mixed batches","1,007"
+appendix/b-setup.tex,"the chosen policy did so in 7 of its 63,125 calls","7 of its 63,125"
+sections/06-results.tex,in all 15 layout--deadline combinations,15
+appendix/c-results.tex,and the training mean in all 15 settings,15
+sections/06-results.tex,grows from 0.47 to 2.50 percentage points,0.47 to 2.50
+sections/06-results.tex,we reserve 223~ms for local search,223
+sections/06-results.tex,and 157~ms for water-filling,157
+sections/06-results.tex,The difference alone takes up 13\% of the deadline,13
+sections/07-discussion.tex,13\% of a 0.5~s deadline,13
+sections/06-results.tex,(0.793\% versus 0.886\%),0.793\% versus 0.886\%
+sections/06-results.tex,"$[-0.284,\,0.061]$","-0.284,\,0.061"
+sections/06-results.tex,Local search has the lower mean at the four longer deadlines,four
+sections/06-results.tex,"with intervals excluding zero at 1, 3 and 5~s","1, 3 and 5"
+appendix/c-results.tex,gives the highest mean loss in \cref{tab:joint},highest
+appendix/c-results.tex,shrinks from 0.13 percentage points at 0.5~s to about 0.01 or less from 2~s onwards,0.13
+appendix/c-results.tex,to about 0.01 or less from 2~s onwards,0.01
+appendix/c-results.tex,to 0.024--0.033 percentage points,0.024--0.033
+sections/06-results.tex,tie for the best single-call result on 89--92\% of these instances,89--92
+appendix/c-results.tex,account for 89--92\% of cases,89--92
+appendix/c-results.tex,one algorithm wins outright in 46\% of cases at 0.5~s,46
+appendix/c-results.tex,and 34\% at 5~s,34
+appendix/c-results.tex,For each of 316 Max-Cut and 350 generated instances,316 Max-Cut and 350
+appendix/c-results.tex,"of the readings we tried, this one had the lowest loss on the validation split",lowest
+sections/06-results.tex,Planning took longer than estimated in all 650 live executions,all 650
+sections/05-setup.tex,This gives 650 batch executions across the five deadlines,650
+sections/06-results.tex,the median overrun ranged from 18 to 34~ms,18 to 34
+sections/06-results.tex,from 52--63\% at 0.5~s,52--63
+sections/06-results.tex,to 15--17\% at 5~s,15--17
+sections/06-results.tex,The largest delay was 48~ms at 3~s,48~ms at 3~s
+sections/06-results.tex,the largest delay was 7.79\% at 0.5~s,7.79\% at 0.5~s
+sections/06-results.tex,differed by less than 0.01 percentage points on both splits,less than 0.01
+sections/06-results.tex,Planning took 200~ms,200
+sections/06-results.tex,leaving about 300~ms for a job,300
+sections/06-results.tex,with a loss of 101.5\%,101.5
+sections/06-results.tex,mean live loss from 2.525\% to 0.276\%,2.525\% to 0.276\%
+sections/06-results.tex,simulated loss from 1.808\% to 0.285\%,1.808\% to 0.285\%
+appendix/c-results.tex,The same calls were planned in 649 of 650 batches,649 of 650
+appendix/c-results.tex,The largest median decision allowance was 115~ms,115
+appendix/c-results.tex,Predicting call times took the most time in every layout,every
+appendix/c-results.tex,"Of 1,609 decisions, 995 exceeded their allowance","1,609 decisions, 995"
+appendix/c-results.tex,shortened 412 calls,412
+appendix/c-results.tex,every job that previously returned a draw still did so,every
+sections/01-introduction.tex,from the end of the decision at 45~ms,45
+appendix/b-setup.tex,on 144 problem instances of the training and validation splits,144
+appendix/b-setup.tex,lies between 0.91 and 1.05,0.91 and 1.05
+appendix/b-setup.tex,bootstrap interval of it contains one,one
+appendix/b-setup.tex,(Holm-corrected $p\ge0.56$),0.56
+appendix/b-setup.tex,In the median the distance is 5\% of the standard deviation,5
+appendix/b-setup.tex,the bootstrap interval of its mean over the problem instances contains zero,zero
+appendix/b-setup.tex,"(702 for SA, 720 for tabu search)","702 for SA, 720 for tabu search"
+appendix/b-setup.tex,"In 898 of the 8,045 test observations","898 of the 8,045"
+appendix/b-setup.tex,by 0.0018 percentage points on the affected observations,0.0018
+appendix/b-setup.tex,and by 0.00020 points across all observations,0.00020
+appendix/b-setup.tex,averaged over 20 partitions,20
+appendix/b-setup.tex,At rank 11 the overall reduction was 0.00018 points,0.00018
+appendix/c-results.tex,"energies fall by 404 and 21,696 units","404 and 21,696"
+appendix/c-results.tex,are both close to $0.0005$,0.0005
+appendix/b-setup.tex,"All 8,045 cases","8,045"
+appendix/b-setup.tex,the feasible loss and the lower bound was at most $10^{-6}$ percentage points,10^{-6}
+appendix/c-results.tex,Since 98\% of batches contain several families,98

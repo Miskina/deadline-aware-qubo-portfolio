@@ -5,6 +5,10 @@ configfile: "workflow/config.yaml"
 
 PY = config["python"]
 
+import glob
+
+DATASETS = sorted(glob.glob("datasets/*.json"))   # instances, splits and batches: inputs of every experiment and training
+
 include: "rules/data.smk"
 include: "rules/gates.smk"   # run with `snakemake gates`, never by default
 include: "rules/verify.smk"  # checks of the stored data (verify/); run by name, never by default

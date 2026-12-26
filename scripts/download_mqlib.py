@@ -1,10 +1,13 @@
-"""Downloads MQLib's Max-Cut graphs into the data folder and checks each against the data's file list. Needs no extra package.
+"""Downloads MQLib's Max-Cut graphs into the data folder and checks each against the data's file list.
 
     .venv/bin/python scripts/download_mqlib.py                 the graphs of the validation and test instances (622)
-        [--all | --instances NAME ...] [--data data] [--workers 8]
+    .venv/bin/python scripts/download_mqlib.py --training      those the features are computed from, to train the predictors again
+                                                               (2,264, 0.4 GB; reads the measured call times under data/)
+        [--all | --training | --instances NAME ...] [--data data] [--workers 8]
 
 The graphs are MQLib's (Dunning, Gupta and Silberholz), from the library's public storage; they are not part of our data. The paper's
-results can be reproduced without them. A file that is already there is kept if it is the listed one; nothing is ever replaced."""
+results can be reproduced without them; only their features cannot be computed again. A file that is already there is kept if it is the listed one; nothing
+is ever replaced."""
 import argparse
 import sys
 import urllib.error
@@ -46,10 +49,18 @@ def fetch(path: str, digest: str, data: Path) -> str:
     return problem
 
 
+def training_graphs(data: Path) -> list[str]:
+    """The Max-Cut graphs among the instances whose features the predictors are fitted and checked on: the paper's, and every other one with
+    a measured call of SA, whose model reads a feature that MQLib does not publish."""
+    from qubo_portfolio.features.tables import needed     # reads the measurements
+    return [n for n, pool in needed(data).items() if pool == "mqlib"]
+
+
 def main() -> int:
     a = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     which = a.add_mutually_exclusive_group()
     which.add_argument("--all", action="store_true")
+    which.add_argument("--training", action="store_true")
     which.add_argument("--instances", nargs="+")
     a.add_argument("--data", type=Path, default=paths.DATA)
     a.add_argument("--workers", type=int, default=8)
@@ -60,7 +71,7 @@ def main() -> int:
     else:
         batches = [n for b in datasets.batches("batches") for n in b["instances"]]
         pool = {n: r["pool"] for n, r in datasets.instances().items()}
-        names = args.instances or sorted({n for n in batches if pool[n] == "mqlib"})
+        names = args.instances or (training_graphs(args.data) if args.training else sorted({n for n in batches if pool[n] == "mqlib"}))
         wanted = [str(layout.path("instance", "mqlib", n)) for n in names]
     if unknown := [p for p in wanted if p not in listed]:
         raise SystemExit(f"not in the file list: {unknown[:5]}")
